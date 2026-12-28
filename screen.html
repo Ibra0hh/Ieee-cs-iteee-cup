@@ -244,13 +244,11 @@ if (PREVIEW) {
       if (state && state.p === id) render(state, false);
     } });
     let t;
-    const full = () => !!document.fullscreenElement || innerHeight >= screen.height - 2;
-    const hint = () => {
+    const mouse = () => {
       document.body.classList.remove('still');
-      $('note').hidden = full(); $('note').textContent = 'اكبس على الشاشة لملء العرض';
-      clearTimeout(t); t = setTimeout(() => { $('note').hidden = true; document.body.classList.add('still'); }, 3000);
+      clearTimeout(t); t = setTimeout(() => document.body.classList.add('still'), 3000);
     };
-    addEventListener('mousemove', hint); document.addEventListener('fullscreenchange', hint); hint();
+    addEventListener('mousemove', mouse); mouse(); // nothing is ever written over the slide; a click still fills the screen
     addEventListener('click', () => { document.documentElement.requestFullscreen?.().catch(() => {}); Cup.keepAwake(); });
     Cup.keepAwake();
   }
