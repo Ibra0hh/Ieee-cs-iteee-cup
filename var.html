@@ -162,11 +162,10 @@
 <aside id="side" aria-label="الأسئلة">
   <div class="tools">
     <input type="search" id="find" placeholder="دوّر برقم السؤال أو كلمة منه" aria-label="دوّر بالأسئلة">
-    <button class="btn" id="add">سؤال جديد</button><button class="btn" id="bulk">الملف واللصق</button><button class="btn" id="listClose">سكّر</button>
+    <button class="btn" id="add">سؤال جديد</button><button class="btn" id="unmark" hidden>امسح علامات صح وغلط</button><button class="btn" id="listClose">سكّر</button>
   </div>
   <ul id="list"></ul>
-  <div id="empty" hidden><p>لسا ما في أسئلة على هاد المتصفح. افتح ملف أسئلة الكأس، أو الصقهم من Word أو Excel.</p>
-    <button class="btn go" id="emptyOpen">افتح ملف الأسئلة</button><button class="btn" id="emptyBulk">الصق أسئلة</button><button class="btn" id="demo">جرّب بـ 5 أسئلة تجريبية</button></div>
+  <div id="empty" hidden><p>القائمة فاضية. حدّث الصفحة وبترجع أسئلة الكأس.</p></div>
 </aside>
 
 <dialog id="dEdit"><form method="dialog">
@@ -188,17 +187,6 @@
   <div class="acts"><button type="button" class="btn go" id="eSave">احفظ</button><button class="btn" value="x">إلغاء</button><button type="button" class="btn danger push" id="eDel">احذف السؤال</button></div>
 </form></dialog>
 
-<dialog id="dBulk"><form method="dialog">
-  <h3>ملف الأسئلة</h3>
-  <p>تعديلاتك محفوظة على هاد المتصفح بس. نزّل نسخة بعد أي تعديل، وافتحها على أي جهاز ثاني.</p>
-  <div class="row"><button type="button" class="btn go" id="open">افتح ملف أسئلة</button><button type="button" class="btn" id="save">نزّل نسخة</button><button type="button" class="btn" id="unmark">امسح علامات صح وغلط</button><input type="file" id="file" accept=".json" hidden></div>
-  <h3 style="margin-top:22px">أو الصق أسئلة</h3>
-  <p>كل سؤال بسطر: <b>السؤال | الجواب</b>. للخيارات: <b>السؤال | الجواب الصح | خيار | خيار</b>. وبينفع تنسخ الأعمدة من Excel زي ما هي، أو سطر <b>س:</b> وتحته سطر <b>ج:</b>.</p>
-  <textarea id="bText" rows="9" dir="auto" spellcheck="false" aria-label="الأسئلة"></textarea>
-  <p id="bInfo" role="status" style="margin-top:10px"></p>
-  <div class="acts"><button type="button" class="btn go" id="bAdd" disabled>أضفهم للقائمة</button><button type="button" class="btn" id="bReplace" disabled>استبدل القائمة فيهم</button><button class="btn" value="x">إلغاء</button></div>
-</form></dialog>
-
 <dialog id="dLinks"><form method="dialog">
   <h3>الروابط</h3>
   <p id="lNote"></p>
@@ -211,7 +199,6 @@
 <div id="toast" role="status" hidden><span></span><button hidden>تراجع</button></div>
 
 <script src="link.js?v=4"></script>
-<script src="parse.js?v=4"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -262,7 +249,7 @@ function slide(q, memo) {
   return s;
 }
 function saveList() {
-  if (!Cup.store.set('cup_q', JSON.stringify(list))) toast('المتصفح ما حفظ الأسئلة. نزّل نسخة احتياطية قبل ما تسكّر الصفحة');
+  if (!Cup.store.set('cup_q', JSON.stringify(list))) toast('المتصفح ما حفظ التعديل. لا تسكّر الصفحة ولا تحدّثها');
 }
 
 /* ---------- toast ---------- */
@@ -283,10 +270,12 @@ function replaceList(next, text) {
 /* ---------- the cup's questions: questions.json opens by itself on any computer ---------- */
 async function loadCup() {
   if (list.length && Cup.store.get('cup_got')) return;
-  if (!list.length) $('empty').firstElementChild.textContent = 'عم تتحمّل أسئلة الكأس...';
+  const p = $('empty').firstElementChild, empty = p.textContent;
+  if (!list.length) p.textContent = 'عم تتحمّل أسئلة الكأس...';
   let cup;
   try { const r = await fetch('questions.json'); if (!r.ok) throw 0; cup = (await r.json()).map(clean); }
-  catch { toast('ما قدرت أحمّل الأسئلة. تأكد من النت، بجرّب لحالي كمان شوي'); setTimeout(loadCup, 5000); return; }
+  catch { toast('ما قدرت أحمّل الأسئلة. تأكد من النت، بجرّب لحالي كمان شوي'); p.textContent = empty; setTimeout(loadCup, 5000); return; }
+  p.textContent = empty;
   Cup.store.set('cup_got', '1');
   const ids = new Set(cup.map((x) => x.id));
   if (list.some((x) => ids.has(x.id))) return; // already here, maybe edited: leave them alone
@@ -412,6 +401,7 @@ function paintList() {
   }
   $('list').replaceChildren(...rows);
   if (term && !items.length) $('list').append(el('li', '', 'ما في سؤال بهالكلمة'));
+  $('unmark').hidden = !list.some((q) => q.mark);
   $('empty').hidden = !!list.length; $('list').hidden = !list.length;
 }
 function select(id) {
@@ -523,41 +513,6 @@ $('eMove').onclick = (e) => {
 };
 $('eDel').onclick = () => { const id = editing.id, i = at(id); $('dEdit').close(); if (sel === id) sel = (list[i + 1] || list[i - 1] || {}).id; replaceList(list.filter((x) => x.id !== id), 'انحذف السؤال'); };
 
-/* ---------- paste many, backup ---------- */
-let parsed = [];
-$('bText').oninput = () => {
-  parsed = parseQuestions($('bText').value).map(clean);
-  const no = parsed.filter((x) => !x.a).length, ch = parsed.filter((x) => x.c).length;
-  $('bAdd').disabled = $('bReplace').disabled = !parsed.length;
-  $('bInfo').textContent = !parsed.length ? '' : `${parsed.length} سؤال` + (ch ? `، منهم ${ch} بخيارات` : '') + (no ? `. ${no} بدون جواب` : '') + `. أول واحد: ${parsed[0].q.slice(0, 70)}` + (parsed[0].a ? ` (الجواب: ${parsed[0].a.slice(0, 40)})` : '');
-};
-const openBulk = () => { $('bText').value = ''; $('bText').oninput(); $('dBulk').showModal(); $('bText').focus(); };
-$('bulk').onclick = $('emptyBulk').onclick = openBulk;
-$('bAdd').onclick = () => { $('dBulk').close(); replaceList([...list, ...parsed], 'انضاف ' + parsed.length + ' سؤال'); };
-$('bReplace').onclick = () => { $('dBulk').close(); replaceList(parsed, 'القائمة صارت ' + parsed.length + ' سؤال'); };
-$('unmark').onclick = () => { $('dBulk').close(); replaceList(list.map(({ mark, ...q }) => q), 'انمسحت العلامات'); };
-$('save').onclick = () => {
-  const a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(list, null, 1)], { type: 'application/json' }));
-  a.download = 'cup-questions.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-};
-$('open').onclick = () => $('file').click();
-$('emptyOpen').onclick = () => $('file').click();
-$('file').onchange = async () => {
-  const f = $('file').files[0]; $('file').value = '';
-  try {
-    const next = JSON.parse(await f.text()).map(clean).filter((x) => x.q);
-    if (!next.length) throw 0;
-    $('dBulk').close(); replaceList(next, 'انفتح الملف: ' + next.filter((x) => !x.k).length + ' سؤال');
-  } catch { const m = 'هاد الملف مش ملف أسئلة. اختار ملف cup-questions.json.'; if ($('dBulk').open) $('bInfo').textContent = m; else toast(m); }
-};
-$('demo').onclick = () => replaceList([
-  { q: 'شو أول لغة برمجة عالية المستوى انتشرت بشكل واسع؟', a: 'Fortran' },
-  { q: 'What does CPU stand for?', a: 'Central Processing Unit' },
-  { q: 'أي بروتوكول بيشفّر الاتصال بالمواقع؟', c: ['HTTP', 'FTP', 'HTTPS', 'SMTP'], i: 2 },
-  { q: 'Which data structure works as first in, first out?', c: ['Stack', 'Queue', 'Tree', 'Heap'], i: 1 },
-  { q: 'صح أو خطأ: عنوان IPv6 طوله 128 bit', c: ['صح', 'خطأ'], i: 0 },
-].map(clean), 'هاي أسئلة تجريبية. بدّلها قبل المسابقة');
-
 /* ---------- links ---------- */
 let base = location.origin + location.pathname.replace(/[^/]*$/, '');
 $('openLinks').onclick = async () => {
@@ -584,6 +539,7 @@ $('show').onclick = () => show(); $('reveal').onclick = reveal; $('idle').onclic
 $('prev').onclick = () => move(-1); $('next').onclick = () => move(1);
 $('add').onclick = () => edit(); $('edit').onclick = () => cur() && edit(cur());
 $('find').oninput = paintList;
+$('unmark').onclick = () => replaceList(list.map(({ mark, ...q }) => q), 'انمسحت العلامات'); // after a rehearsal
 $('openList').onclick = () => $('side').classList.add('on'); $('listClose').onclick = () => $('side').classList.remove('on');
 $('pads').onclick = (e) => { const b = e.target.closest('.pad'); if (b) verdict(b.dataset.type); };
 // after a mouse click, give the keyboard back to the shortcuts
