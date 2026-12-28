@@ -24,6 +24,8 @@
   .a { padding: 14px 18px 20px; border-radius: 26px; border: 4px solid var(--amber); background: var(--card); color: var(--type); }
   .a small { display: block; font-size: 16px; font-weight: 600; }
   .a strong { display: block; margin-top: 2px; font-weight: 800; font-size: clamp(30px, 9.5vw, 54px); line-height: 1.35; color: var(--answer); white-space: pre-line; overflow-wrap: anywhere; }
+  .list { padding-inline: 12px; } .list ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin: 10px 0 0; padding: 0; list-style: none; } .list li { padding: 3px 12px; border-radius: 10px; background: #f3dfb0; font-weight: 700; font-size: 18px; line-height: 1.6; overflow-wrap: anywhere; }
+  .a p { margin: 8px 0 0; font-size: 15px; font-weight: 600; line-height: 1.7; white-space: pre-line; }
   .note { margin: 0; color: var(--amber); font-weight: 700; font-size: 17px; line-height: 1.7; }
   .none { margin: 0; color: var(--dim); font-weight: 700; font-size: 24px; line-height: 1.7; }
   .v { padding: 8px 18px; border-radius: 18px; color: #fff; font-weight: 800; font-size: 26px; } .v.correct { background: var(--ok); } .v.wrong { background: var(--no); }
@@ -38,7 +40,7 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text !== undefined) { e.textContent = text; e.dir = 'auto'; } return e; };
-let v = -1;
+let v = -1, drawn = '';
 
 // the question the audience sees now, with its answer from the first moment
 function draw(c) {
@@ -49,7 +51,11 @@ function draw(c) {
     if (c.tag) out.push(el('div', 'tag' + (c.sp ? ' spare' : ''), c.tag));
     if (c.memo) out.push(el('p', 'note', 'الجمهور شايف الصورة هلأ. بعد ما تختفي بيطلعلهم هالسؤال:'));
     out.push(el('p', 'q', c.q));
-    const a = el('div', 'a'); a.append(el('small', '', 'الجواب'), el('strong', '', c.a || 'ما إله جواب مكتوب')); out.push(a);
+    const a = el('div', 'a' + (c.l ? ' list' : ''));
+    if (c.l) { const ul = document.createElement('ul'); ul.append(...c.l.map((t) => el('li', '', t))); a.append(el('small', '', 'الإجابات المقبولة: ' + c.l.length)); if (c.nt) a.append(el('p', '', c.nt)); a.append(ul); }
+    else if (c.g === 'auction' && !c.a) a.append(el('p', '', 'سؤال مزاد، وما إله قائمة إجابات بالملف'));
+    else a.append(el('small', '', 'الجواب'), el('strong', '', c.a || 'ما إله جواب مكتوب'));
+    out.push(a);
   } else if (!c.verdict) out.push(el('p', 'none', 'ما في سؤال على الشاشة'));
   $('m').replaceChildren(...out); $('m').scrollTop = 0;
 }
@@ -60,7 +66,7 @@ else {
   $('m').append(el('p', 'none', 'بانتظار الكنترول'));
   Cup.listen('mc', key, {
     onState() {},
-    onCard(c) { if (c.v < v) return; v = c.v; draw(c); },
+    onCard(c) { const k = JSON.stringify(c); if (c.v < v || k === drawn) return; v = c.v; drawn = k; draw(c); }, // the same card again must not move a list he is reading
     onControl(on) { $('link').classList.toggle('up', on); $('link').textContent = on ? 'الكنترول متصل' : 'الكنترول مش متصل'; },
   });
   Cup.keepAwake(); addEventListener('click', () => Cup.keepAwake());

@@ -64,6 +64,7 @@
   #card .ans { margin-top: 12px; font-size: 18px; font-weight: 700; color: var(--ok-soft); white-space: pre-line; overflow-wrap: anywhere; }
   #card ol { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 17px; }
   #card li.right { color: var(--ok-soft); font-weight: 700; }
+  #card .many { color: var(--ok-soft); font-weight: 700; } #card .chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 15px; } #card .chips li { padding: 1px 10px; border-radius: 7px; background: var(--raise); } #card .rule { margin-top: 10px; color: var(--dim); font-size: 14px; white-space: pre-line; }
   #card .none { color: var(--dim); } #card .memo { margin-bottom: 10px; color: var(--amber); font-weight: 700; }
   #show { min-height: 58px; font-size: 19px; font-weight: 800; }
   #live { grid-area: live; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
@@ -190,7 +191,7 @@
   <label class="field" id="eMemo">اللي بينكتب مع الصورة أول 10 ثواني<input type="text" id="eM" dir="auto"></label>
   <label class="field">السؤال<textarea id="eQ" rows="3" dir="auto"></textarea></label>
   <div class="field" id="eMode"><div class="row"><button type="button" class="btn" data-m="a">جواب مكتوب</button><button type="button" class="btn" data-m="c">خيارات</button></div></div>
-  <label class="field" id="eAnsBox">الجواب<textarea id="eA" rows="2" dir="auto"></textarea></label>
+  <label class="field" id="eAnsBox"><span id="eAnsName">الجواب</span><textarea id="eA" rows="2" dir="auto"></textarea></label>
   <div id="eChoices" hidden><p>علّم على الخيار الصح. الخيار الفاضي ما بيطلع.</p><div id="eRows"></div></div>
   <div class="two"><label class="field">الشريط البرتقالي فوق السؤال<input type="text" id="eTag" dir="auto" placeholder="الجولة 1 • سؤال 3"></label><label class="check"><input type="checkbox" id="eSp"> سؤال احتياط (الشريط غامق)</label></div>
   <div class="field"><img id="ePic" alt="صورة السؤال"><div class="row"><button type="button" class="btn" id="ePick">حط صورة</button><button type="button" class="btn" id="eNoPic">شيل الصورة</button><input type="file" id="eFile" accept="image/*" hidden></div></div>
@@ -234,6 +235,8 @@ const clean = (x) => {
     if (x.tag) q.tag = String(x.tag).slice(0, 60);
     if (x.lt) q.lt = String(x.lt).slice(0, 3);
     if (x.sp) q.sp = 1;
+    if (q.g === 'auction' && Array.isArray(x.l) && x.l.length) q.l = x.l.map((t) => String(t).trim()).filter(Boolean).slice(0, 300); // auction: every accepted answer, for control and the MC only
+    if (x.nt) q.nt = String(x.nt).slice(0, 600);
     if (Array.isArray(x.s)) q.s = [0, 1, 2].map((i) => size(x.s[i])); // text sizes on the slide: question, question with answer, answer
     if (/^data:image\/(webp|png|jpeg);base64,/.test(x.p || '')) { q.p = x.p; q.rq = rect(x.rq); q.ra = x.ra === 0 ? 0 : rect(x.ra); } // ra 0: the picture leaves when the answer shows
     if (x.m && x.m.q && q.p) q.m = { q: String(x.m.q), t: Math.min(Math.max(x.m.t | 0, 3), 120), s: size(x.m.s) }; // memory: picture for t seconds, then the question
@@ -284,19 +287,27 @@ function replaceList(next, text) {
 
 /* ---------- the cup's questions: questions.json opens by itself on any computer ---------- */
 async function loadCup() {
-  if (list.length && Cup.store.get('cup_got')) return;
-  const p = $('empty').firstElementChild, empty = p.textContent;
+  const was = Cup.store.get('cup_got'), p = $('empty').firstElementChild, empty = p.textContent;
   if (!list.length) p.textContent = 'عم تتحمّل أسئلة الكأس...';
   let cup;
-  try { const r = await fetch('questions.json'); if (!r.ok) throw 0; cup = (await r.json()).map(clean); }
-  catch { toast('ما قدرت أحمّل الأسئلة. تأكد من النت، بجرّب لحالي كمان شوي'); p.textContent = empty; setTimeout(loadCup, 5000); return; }
+  try { const r = await fetch('questions.json', { cache: 'no-cache' }); if (!r.ok) throw 0; cup = (await r.json()).map(clean); }
+  catch { if (!was || !list.length) toast('ما قدرت أحمّل الأسئلة. تأكد من النت، بجرّب لحالي كمان شوي'); p.textContent = empty; setTimeout(loadCup, was && list.length ? 30000 : 5000); return; }
   p.textContent = empty;
-  Cup.store.set('cup_got', '1');
-  const ids = new Set(cup.map((x) => x.id));
-  if (list.some((x) => ids.has(x.id))) return; // already here, maybe edited: leave them alone
-  list = [...cup, ...list]; if (!cur()) sel = list[0].id; // questions typed on this computer stay, after the cup's
+  // got: what the file gave this computer before. New questions are added, changed ones are updated unless edited here, deleted ones stay deleted
+  const sum = ({ mark, ...q }) => picId(JSON.stringify(clean(q)));
+  let got = !was || !list.length ? {} : was === '1' ? Object.fromEntries(cup.filter((x) => !/^(a\d|vs-auction)/.test(x.id)).map((x) => [x.id, sum(x)])) : readJson('cup_got', {});
+  const next = list.slice(); let spot = 0, added = 0, changed = 0;
+  for (const x of cup) {
+    const i = next.findIndex((y) => y.id === x.id), s = sum(x);
+    if (i >= 0) { if (got[x.id] && got[x.id] !== s && sum(next[i]) === got[x.id]) { next[i] = { ...x, ...(next[i].mark ? { mark: next[i].mark } : {}) }; changed++; } spot = i + 1; }
+    else if (!got[x.id]) { next.splice(spot++, 0, x); added += x.k ? 0 : 1; }
+    got[x.id] = s;
+  }
+  Cup.store.set('cup_got', JSON.stringify(got));
+  if (!added && !changed && next.length === list.length) return;
+  const first = !list.length; list = next; if (!cur()) sel = list[0].id; // questions typed on this computer stay, after the cup's
   if (live.qid && !liveQ) liveQ = list.find((x) => x.id === live.qid) || null; // joined while a question was already on the screen
-  saveList(); paint(); toast('الأسئلة جاهزة: ' + cup.filter((x) => !x.k).length + ' سؤال');
+  saveList(); paint(); toast(first || !was ? 'الأسئلة جاهزة: ' + cup.filter((x) => !x.k).length + ' سؤال' : added ? 'انضاف ' + added + ' سؤال' : 'الأسئلة تحدّثت');
 }
 
 /* ---------- live state ---------- */
@@ -313,7 +324,7 @@ const net = Cup.control(Cup.getKey(true), {
 // what the MC gets: the question on the screen with its answer. It has its own topic, so the audience screen never receives it
 function mcCard() {
   const q = liveQ && liveQ.id === live.qid ? liveQ : null;
-  return { v: live.v, k: live.k, nm: live.nm, title: q && live.k ? q.q : '', tag: live.tag, sp: live.sp, q: live.q ? (q ? q.q : live.q) : '', a: live.q && q ? q.a : '', memo: !!live.memo, verdict: live.verdict ? live.verdict.type : null };
+  return { v: live.v, k: live.k, nm: live.nm, title: q && live.k ? q.q : '', tag: live.tag, sp: live.sp, q: live.q ? (q ? q.q : live.q) : '', a: live.q && q ? q.a : '', g: live.g, l: live.q && q && q.l || null, nt: live.q && q && q.nt || '', memo: !!live.memo, verdict: live.verdict ? live.verdict.type : null };
 }
 const keepLive = () => { Cup.store.set('cup_live', JSON.stringify(live)); Cup.store.set('cup_liveq', JSON.stringify(liveQ)); };
 let fresh = false;
@@ -357,7 +368,7 @@ function show(id = sel) {
 const answer = () => liveQ && live.q && liveQ.a ? { text: liveQ.a, i: liveQ.c ? liveQ.i : null } : null;
 function reveal() {
   if (!live.q) return say('اعرض سؤال أول', 'bad');
-  if (!answer()) return say('هاد السؤال ما إله جواب مكتوب', 'bad');
+  if (!answer()) return say(live.g === 'auction' ? 'سؤال مزاد، ما إله جواب واحد ينكشف' : 'هاد السؤال ما إله جواب مكتوب', 'bad');
   push({ ...(live.memo ? slide(liveQ) : {}), ans: answer() }); say('الجواب على الشاشة');
 }
 // صح and غلط take two presses: the first chooses, the same one again confirms. The other one changes the choice.
@@ -454,7 +465,7 @@ function paintList() {
     if ((q.sec || '') !== sec) { sec = q.sec || ''; if (sec) rows.push(el('li', 'sec', sec)); }
     const on = live.qid === q.id && (live.q || live.k);
     const li = el('li', (q.id === sel ? 'sel ' : '') + (on ? 'live' : '')), b = el('button');
-    const t = el('span', 't', q.q), a = el('span', 'a', q.k ? 'سلايد' : (q.p ? 'صورة، ' : '') + (q.a || (q.g === 'auction' ? 'سؤال مزاد' : 'بدون جواب')));
+    const t = el('span', 't', q.q), a = el('span', 'a', q.k ? 'سلايد' : (q.p ? 'صورة، ' : '') + (q.a || (q.l ? 'مزاد، ' + q.l.length + ' إجابة مقبولة' : q.g === 'auction' ? 'مزاد، بدون قائمة إجابات' : 'بدون جواب')));
     t.dir = a.dir = 'auto';
     b.append(el('span', 'n', q.k ? '▣' : short(q)), t, el('span', 'm ' + (q.mark || ''), { correct: '✓ صح', wrong: '✗ غلط', shown: 'انعرض' }[q.mark] || ''), a);
     b.onclick = () => { select(q.id); $('side').classList.remove('on'); b.blur(); };
@@ -478,7 +489,7 @@ const move = (d) => { const i = at(sel) + d; if (list[i]) select(list[i].id); };
 function paint() {
   paintList();
   const q = cur(), i = at(sel), card = $('card');
-  $('selHead').textContent = q ? (q.k ? 'السلايد المختار' : 'المختار: ' + name(q)) : 'السؤال المختار';
+  $('selHead').textContent = q ? (q.k ? 'السلايد المختار' : (q.g === 'auction' ? 'المزاد: ' : 'المختار: ') + name(q)) : 'السؤال المختار';
   $('prev').disabled = i <= 0; $('next').disabled = !q || i >= list.length - 1; $('show').disabled = !q; $('edit').disabled = !q || q.k === 't';
   $('show').firstChild.textContent = !q || live.qid !== q.id || !(live.q || live.k) ? (q && q.k ? 'اعرض السلايد ' : 'اعرض السؤال ') : live.memo ? 'خبّي الصورة واعرض السؤال ' : 'اعرضه من جديد ';
   if (!q) card.replaceChildren(el('p', 'none', 'اختار سؤال من القائمة.'));
@@ -488,12 +499,13 @@ function paint() {
     if (q.m) card.prepend(el('div', 'memo', 'الصورة ' + q.m.t + ' ثواني وبتختفي لحالها، وبعدها السؤال:'));
     if (q.c) { const ol = el('ol'); ol.append(...q.c.map((c, k) => { const li = el('li', k === q.i ? 'right' : '', letter(q, k) + ') ' + c + (k === q.i ? ' ✓' : '')); li.dir = 'auto'; return li; })); card.append(ol); }
     else if (q.nm) card.append(...q.nm.map((n) => el('div', 'ans dup', n.filter(Boolean).join('، ') || 'بدون اسم')), el('div', 'none', 'لتكتب أسماء الفرق والدكاترة اكبس "عدّل"'));
-    else if (!q.k) { const a = el('div', q.a ? 'ans' : 'none', q.a || (q.g === 'auction' ? 'سؤال مزاد، ما إله جواب واحد' : 'بدون جواب. اكبس "عدّل" وأضفه.')); a.dir = 'auto'; card.append(a); }
+    else if (q.l) { const ul = el('ul', 'chips'); ul.append(...q.l.map((t) => { const li = el('li', '', t); li.dir = 'auto'; return li; })); card.append(el('div', 'many', 'الإجابات المقبولة: ' + q.l.length), ul); if (q.nt) card.append(el('div', 'rule', q.nt)); }
+    else if (!q.k) { const a = el('div', q.a ? 'ans' : 'none', q.a || (q.g === 'auction' ? 'سؤال مزاد بدون قائمة إجابات بالملف. بتقدر تضيفها من "عدّل".' : 'بدون جواب. اكبس "عدّل" وأضفه.')); a.dir = 'auto'; card.append(a); }
   }
   if (q && q.p) { const im = el('img', 'dup'); im.src = q.p; im.alt = 'صورة السؤال'; card.append(im); }
   previewSel();
-  $('liveHead').textContent = 'على الشاشة هلأ: ' + (live.q ? live.tag || 'السؤال ' + live.n : live.k ? (liveQ ? liveQ.q : 'سلايد') : live.verdict ? (live.verdict.type === 'correct' ? 'صح' : 'غلط') : 'شعار الكأس');
-  $('reveal').disabled = !live.q || !!live.ans;
+  $('liveHead').textContent = 'على الشاشة هلأ: ' + (live.q ? (live.g === 'auction' ? 'المزاد، ' : '') + (live.tag || 'السؤال ' + live.n) : live.k ? (liveQ ? liveQ.q : 'سلايد') : live.verdict ? (live.verdict.type === 'correct' ? 'صح' : 'غلط') : 'شعار الكأس');
+  $('reveal').disabled = !answer() || !!live.ans;
   const team = $('team');
   team.hidden = !(live.q && live.c);
   team.replaceChildren(el('span', '', 'جواب الفريق:'), ...(live.c || []).map((c, k) => {
@@ -505,7 +517,7 @@ function paint() {
 }
 
 /* ---------- edit one question ---------- */
-let editing = null, mode = 'a', pic = null;
+let editing = null, mode = 'a', pic = null, bid = false;
 function setPic(p) { pic = p; $('ePic').hidden = $('eNoPic').hidden = !p; if (p) $('ePic').src = p; $('ePick').textContent = p ? 'بدّل الصورة' : 'حط صورة'; }
 $('ePick').onclick = () => $('eFile').click(); $('eNoPic').onclick = () => setPic(null);
 $('eFile').onchange = async () => {
@@ -528,7 +540,8 @@ function edit(q) {
   if (vs) { [0, 1].forEach((i) => [0, 1].forEach((j) => { $('v' + i + j).value = q.nm[i][j]; })); $('dEdit').showModal(); return; }
   $('eMemo').hidden = !(q && q.m); $('eM').value = q && q.m ? q.m.q : '';
   $('eTag').value = q && q.tag || ''; $('eSp').checked = !!(q && q.sp); setPic(q && q.p || null); $('eMove').hidden = !q;
-  $('eQ').value = q ? q.q : ''; $('eA').value = q && !q.c ? q.a : '';
+  $('eQ').value = q ? q.q : ''; $('eA').value = q && !q.c ? (q.l || [q.a]).join('\n') : '';
+  bid = (q || cur() || {}).g === 'auction'; $('eMode').hidden = bid; $('eA').rows = bid ? 7 : 2; $('eAnsName').textContent = bid ? 'الإجابات المقبولة، كل وحدة بسطر' : 'الجواب';
   const c = q && q.c || [];
   $('eRows').replaceChildren(...Array.from({ length: Math.max(4, c.length) }, (_, k) => {
     const row = el('div', 'choice'), r = el('input'), t = el('input');
@@ -560,7 +573,8 @@ $('eSave').onclick = () => {
     if (rows.length < 2) return fail('اكتب خيارين على الأقل.');
     if (i < 0) return fail('علّم على الخيار الصح، ولازم يكون مكتوب.');
     q.c = rows.map((r) => r.t); q.i = i; q.a = q.c[i];
-  } else q.a = $('eA').value.trim();
+  } else if (bid) { q.a = ''; q.l = $('eA').value.split('\n').map((t) => t.trim()).filter(Boolean); }
+  else q.a = $('eA').value.trim();
   const i = editing ? at(q.id) : at(sel) + 1; // a new question goes right after the selected one
   list = list.slice(); list.splice(i, editing ? 1 : 0, clean(q));
   sel = q.id; saveList(); $('dEdit').close();
