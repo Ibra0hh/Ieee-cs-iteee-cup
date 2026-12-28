@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1a0000">
+<meta name="robots" content="noindex">
+<title>MC | ITEEE CUP IV</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="cup.css?v=6">
+<style>
+  body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 18px; background: var(--panel); font-size: 15px; }
+  .bar b { font-size: 18px; }
+  .link { display: inline-flex; align-items: center; gap: 8px; color: var(--no-soft); font-weight: 700; }
+  .link::before { content: ""; width: 11px; height: 11px; border-radius: 50%; background: currentColor; }
+  .link.up { color: var(--ok-soft); }
+  main { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); text-align: center; }
+  main > :first-child { margin-top: auto; } main > :last-child { margin-bottom: auto; } /* centred, and still scrolls when it is long */
+  main > * { width: min(640px, 100%); flex: none; }
+  .tag { width: auto; padding: 6px 24px; border-radius: 24px; border: 2px solid var(--cream); background: var(--amber); color: var(--type); font-weight: 700; font-size: 17px; }
+  .tag.spare { background: var(--raise); border-color: var(--amber); color: var(--cream); }
+  .q { margin: 0; font-weight: 700; font-size: clamp(22px, 6.4vw, 34px); line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+  .a { padding: 14px 18px 20px; border-radius: 26px; border: 4px solid var(--amber); background: var(--card); color: var(--type); }
+  .a small { display: block; font-size: 16px; font-weight: 600; }
+  .a strong { display: block; margin-top: 2px; font-weight: 800; font-size: clamp(30px, 9.5vw, 54px); line-height: 1.35; color: var(--answer); white-space: pre-line; overflow-wrap: anywhere; }
+  .note { margin: 0; color: var(--amber); font-weight: 700; font-size: 17px; line-height: 1.7; }
+  .none { margin: 0; color: var(--dim); font-weight: 700; font-size: 24px; line-height: 1.7; }
+  .v { padding: 8px 18px; border-radius: 18px; color: #fff; font-weight: 800; font-size: 26px; } .v.correct { background: var(--ok); } .v.wrong { background: var(--no); }
+  .team { padding: 18px; border-radius: 22px; border: 3px solid var(--amber); background: var(--box); } .team b { display: block; font-size: 34px; line-height: 1.4; } .team span { font-size: 22px; }
+</style>
+</head>
+<body class="curtain">
+<div class="bar"><b>MC</b><span class="link" id="link">الكنترول مش متصل</span></div>
+<main id="m"></main>
+
+<script src="link.js?v=6"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text !== undefined) { e.textContent = text; e.dir = 'auto'; } return e; };
+let v = -1;
+
+// the question the audience sees now, with its answer from the first moment
+function draw(c) {
+  const out = [];
+  if (c.verdict) out.push(el('div', 'v ' + c.verdict, c.verdict === 'correct' ? 'انحكمت صح' : 'انحكمت غلط'));
+  if (c.k === 'vs') { out.push(el('p', 'none', c.title)); for (const n of c.nm || []) { const t = el('div', 'team'); t.append(el('b', '', n[0]), el('span', '', n[1])); out.push(t); } }
+  else if (c.q) {
+    if (c.tag) out.push(el('div', 'tag' + (c.sp ? ' spare' : ''), c.tag));
+    if (c.memo) out.push(el('p', 'note', 'الجمهور شايف الصورة هلأ. بعد ما تختفي بيطلعلهم هالسؤال:'));
+    out.push(el('p', 'q', c.q));
+    const a = el('div', 'a'); a.append(el('small', '', 'الجواب'), el('strong', '', c.a || 'ما إله جواب مكتوب')); out.push(a);
+  } else if (!c.verdict) out.push(el('p', 'none', 'ما في سؤال على الشاشة'));
+  $('m').replaceChildren(...out); $('m').scrollTop = 0;
+}
+
+const key = Cup.getKey(false);
+if (!key) $('m').append(el('p', 'none', 'هاي الصفحة بتفتح من رابط الـ MC اللي بصفحة الكنترول. اطلبه من مسؤول الكنترول.'));
+else {
+  $('m').append(el('p', 'none', 'بانتظار الكنترول'));
+  Cup.listen('mc', key, {
+    onState() {},
+    onCard(c) { if (c.v < v) return; v = c.v; draw(c); },
+    onControl(on) { $('link').classList.toggle('up', on); $('link').textContent = on ? 'الكنترول متصل' : 'الكنترول مش متصل'; },
+  });
+  Cup.keepAwake(); addEventListener('click', () => Cup.keepAwake());
+}
+</script>
+</body>
+</html>

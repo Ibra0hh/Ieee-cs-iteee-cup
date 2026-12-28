@@ -1,12 +1,13 @@
 # ITEEE CUP IV: question screen
 
-Three pages for a live competition, linked in real time.
+Four pages for a live competition, linked in real time.
 
 | Page | Who | What |
 | --- | --- | --- |
 | `var.html` | Control | Edits the questions, picks what is on the screen, presses correct / wrong |
-| `screen.html` | Audience | The question, then a green or red curtain with the right answer |
-| `sound.html` | Sound operator | Standby, then a full-screen correct / wrong and the cue |
+| `screen.html` | Audience | The question, then a green or red curtain with the right answer, and the sound |
+| `sound.html` | Sound operator | Standby, then a full-screen correct / wrong and the cue; turns the audience sound on and off, as control does |
+| `mc.html` | MC, on a phone | The question the audience sees, with its answer from the first moment |
 
 **Online:** open `var.html`, press "الروابط" and send each side its link. Works from any network.
 

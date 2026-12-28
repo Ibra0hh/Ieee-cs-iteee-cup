@@ -33,3 +33,10 @@ button { border: 0; cursor: pointer; }
 [hidden] { display: none !important; }
 .curtain { background: #1a0000 url(img/bg-plain.webp) center / cover no-repeat; }
 .logo { display: inline-block; aspect-ratio: 1020 / 1287; background: var(--amber); -webkit-mask: url(logo.svg) center / contain no-repeat; mask: url(logo.svg) center / contain no-repeat; }
+
+/* sound on / off, for the audience screen and for the sound device */
+.spk { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 14px; border-radius: 22px; border: 2px solid var(--cream); background: var(--amber); color: var(--type); text-align: start; white-space: nowrap; }
+.spk svg { width: 26px; height: 26px; flex: none; } .spk span { display: grid; } .spk small { font-size: 12px; font-weight: 600; line-height: 1.5; } .spk b { font-size: 15px; font-weight: 800; line-height: 1.5; }
+.spk[data-st=off] { background: var(--raise); border-color: var(--no-soft); color: var(--no-soft); }
+.spk[data-st=wait] { background: var(--raise); border-color: var(--amber); color: var(--amber); }
+.spk[data-st=none] { background: none; border-color: var(--line); color: var(--dim); cursor: default; }

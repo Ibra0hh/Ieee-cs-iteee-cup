@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>شاشة الجمهور | ITEEE CUP IV</title>
 <link rel="icon" href="logo.svg">
-<link rel="stylesheet" href="cup.css?v=4">
+<link rel="stylesheet" href="cup.css?v=6">
 <style>
   /* The stage is a 1920x1080 slide scaled to the window, so every number below is a position in the slide deck. */
   body { overflow: hidden; background: #120000; user-select: none; -webkit-user-select: none; }
@@ -83,7 +83,8 @@
 </main>
 <div class="note" id="note" hidden></div>
 
-<script src="link.js?v=4"></script>
+<script src="link.js?v=6"></script>
+<script src="cue.js?v=5"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const PREVIEW = location.search.includes('preview') && parent !== window; // the small live view inside the control panel
@@ -236,12 +237,19 @@ if (PREVIEW) {
     $('note').hidden = false;
     $('note').textContent = 'افتح شاشة الجمهور من الرابط اللي بصفحة الكنترول';
   } else {
-    side = Cup.listen('screen', key, { onState: render, onPic(id, p) {
+    // the audience hears it from here; control and the sound page can turn it on and off
+    const me = Cue('cup_mute_screen'); let heard = null;
+    side = Cup.listen('screen', key, { extra: () => ({ ready: me.ready, mute: me.muted }), onSet: (m) => me.mute(m), onCue: (type) => me.play(type), onState(s, fresh) {
+      const v = s.verdict; if (v && fresh && v.id !== heard) me.play(v.type); // sound first, drawing after
+      heard = v ? v.id : null; render(s, fresh);
+    }, onPic(id, p) {
       if (!/^data:image\//.test(p)) return;
       if (pics.size > 60) pics.delete(pics.keys().next().value);
       pics.set(id, p); new Image().src = p; // decode it now
       if (state && state.p === id) render(state, false);
     } });
+    const sound = () => me.start(() => side.pong());
+    sound(); addEventListener('pointerdown', sound); addEventListener('keydown', sound);
     let t;
     const mouse = () => {
       document.body.classList.remove('still');

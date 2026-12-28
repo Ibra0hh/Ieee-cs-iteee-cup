@@ -157,16 +157,29 @@
   }
 
   /* Topics: s = current state (retained), d = control -> others, u = others -> control,
-     p = pictures (retained). A picture is sent once, ahead of time; the state only names it, so a verdict stays tiny. */
+     p = pictures (retained), m = the question with its answer, for the MC only (retained). A picture is sent once, ahead of time; the state only names it, so a verdict stays tiny. */
+
+  // Turn the sound of a side on or off: say it again until its answer shows it did.
+  const asker = (net) => {
+    const timers = {};
+    return (to, mute, done) => {
+      clearInterval(timers[to]); let n = 0;
+      const go = () => { if (n > 7 || (n && done())) return clearInterval(timers[to]); n++; net.send('d', { t: 'set', to, mute }); };
+      timers[to] = setInterval(go, 600); go();
+    };
+  };
 
   // Audience screen and sound operator.
   // onState(state, fresh): fresh = this verdict happened just now. onControl(bool): is control alive.
-  function listen(role, key, { onState, onPic, onControl = () => {}, extra = () => ({}) }) {
+  function listen(role, key, { onState, onPic, onCard, onSet, onCue, onPeer, onControl = () => {}, extra = () => ({}) }) {
     const id = rid(6);
     let v = 0, offset = null, last = 0, alive = false;
     const pong = () => net.send('u', { t: 'pong', role, id, v, ...extra() });
-    const net = connect(key, onPic ? ['s', 'd', 'p'] : ['s', 'd'], (m, retained) => {
+    const net = connect(key, ['s', 'd', ...(onPic ? ['p'] : []), ...(onPeer ? ['u'] : []), ...(onCard ? ['m'] : [])], (m, retained) => {
       if (m.t === 'pic') return onPic(m.id, m.p);
+      if (m.t === 'mc') return onCard && onCard(m.c);
+      if (m.t === 'set' || m.t === 'cue') { if (m.to === role) { if (m.t === 'set') onSet(m.mute); else onCue && onCue(m.type); pong(); } return; }
+      if (m.t === 'pong') return onPeer && onPeer(m);
       if (!retained && m.now) { offset = m.now - Date.now(); last = Date.now(); if (!alive) onControl(alive = true); }
       if (m.t === 'ping') return pong(); // carries our v: if it is behind, control sends the state again
       if (m.t !== 'state' || !(m.s.v > v)) return;
@@ -177,13 +190,13 @@
     }, () => { if (net.up()) net.send('u', { t: 'hello', role, id }); });
     net.send('u', { t: 'hello', role, id });
     setInterval(() => { if (alive && Date.now() - last > 12000) onControl(alive = false); }, 2000);
-    return { pong, need: (pic) => net.send('u', { t: 'need', id: pic }) };
+    return { pong, need: (pic) => net.send('u', { t: 'need', id: pic }), ask: asker(net), cue: (to, type) => net.send('d', { t: 'cue', to, type }), ping: () => net.send('d', { t: 'ping' }) };
   }
 
   // Control panel. publish(state) sends it; onPeer({role,id,v,...}) fires for every answer from a side.
-  function control(key, { getState, onPeer, onNet, onTakeover, onNeed }) {
+  function control(key, { getState, getCard, onPeer, onNet, onTakeover, onNeed }) {
     let resentAt = 0;
-    const sendState = () => net.send('s', { t: 'state', s: getState(), now: Date.now() }, true);
+    const sendState = () => { net.send('s', { t: 'state', s: getState(), now: Date.now() }, true); net.send('m', { t: 'mc', c: getCard() }, true); };
     const ping = () => net.send('d', { t: 'ping', v: getState().v, now: Date.now() });
     const resend = () => { if (Date.now() - resentAt > 400) { resentAt = Date.now(); sendState(); } };
     const net = connect(key, ['s', 'u'], (m) => {
@@ -193,7 +206,7 @@
       else if (m.t === 'state' && m.s.v > getState().v) onTakeover(m.s); // another control device is driving
     }, () => { onNet(net.up()); if (net.up()) { ping(); } });
     ping(); setInterval(ping, 3000);
-    return { publish: sendState, pic: (id, p) => net.send('p', { t: 'pic', id, p }, true), up: net.up };
+    return { ask: asker(net), publish: sendState, pic: (id, p) => net.send('p', { t: 'pic', id, p }, true), up: net.up };
   }
 
   async function keepAwake() { try { await navigator.wakeLock.request('screen'); } catch {} }

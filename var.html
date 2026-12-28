@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <title>الكنترول | ITEEE CUP IV</title>
 <link rel="icon" href="logo.svg">
-<link rel="stylesheet" href="cup.css?v=4">
+<link rel="stylesheet" href="cup.css?v=6">
 <style>
   body { height: 100dvh; overflow: hidden; display: grid; grid-template: "bar bar" auto "main list" minmax(0, 1fr) / minmax(0, 1fr) clamp(300px, 27vw, 420px); direction: ltr; font-size: 16px; line-height: 1.6; }
   body > * { direction: rtl; }
@@ -21,9 +21,9 @@
   .btn.go kbd { background: rgba(61, 4, 4, .16); }
 
   /* top bar */
-  #bar { grid-area: bar; display: flex; align-items: center; gap: 10px 22px; padding: 9px 18px; background: var(--panel); }
+  #bar { grid-area: bar; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; padding: 9px 18px; background: var(--panel); }
   #bar .logo { width: 30px; }
-  #bar b { font-weight: 800; font-size: 18px; }
+  #bar > b { font-weight: 800; font-size: 18px; }
   .peer { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; color: var(--no-soft); }
   .peer::before { content: ""; width: 11px; height: 11px; border-radius: 50%; background: currentColor; flex: none; }
   .peer.up { color: var(--ok-soft); } .peer.half { color: var(--amber); }
@@ -114,7 +114,7 @@
   /* phone or small tablet: one column, verdict under the thumb, list slides over */
   @media (max-width: 900px) {
     body { grid-template: "bar" auto "main" minmax(0, 1fr) / minmax(0, 1fr); }
-    #bar { flex-wrap: wrap; padding: 8px 12px; gap: 6px 14px; } #bar b, #bar .logo { display: none; }
+    #bar { flex-wrap: wrap; padding: 8px 12px; gap: 6px 14px; } #bar > b, #bar .logo { display: none; }
     .peer { font-size: 14px; }
     #openList { display: inline-flex; } #bar .end { margin-inline-start: 0; flex: 1 1 100%; order: -1; } #bar .end .btn { flex: 1; }
     #side { position: fixed; inset: 0; z-index: 10; display: none; } #side.on { display: flex; } #listClose { display: inline-flex; }
@@ -133,6 +133,8 @@
   <span class="logo" aria-hidden="true"></span><b>الكنترول</b>
   <span class="peer" id="pScreen">الشاشة مش متصلة</span>
   <span class="peer" id="pSound">الصوت مش متصل</span>
+  <span class="peer" id="pMc">الـ MC مش متصل</span>
+  <button class="spk" id="aScreen"></button><button class="spk" id="aSound"></button>
   <div class="end">
     <button class="btn" id="openList">الأسئلة</button>
     <button class="btn" id="openLinks">الروابط</button>
@@ -195,13 +197,15 @@
   <p id="lNote"></p>
   <div class="lk"><span>شاشة الجمهور<small>إذا كانت على جهاز ثاني</small></span><button type="button" class="btn" data-copy="screen">انسخ الرابط</button></div>
   <div class="lk"><span>الصوت<small>للشخص اللي ماسك السماعات</small></span><button type="button" class="btn" data-copy="sound">انسخ الرابط</button></div>
+  <div class="lk"><span>الـ MC<small>على تليفونه: السؤال اللي قدام الجمهور وجوابه من أول لحظة</small></span><button type="button" class="btn" data-copy="mc">انسخ الرابط</button></div>
   <div class="lk"><span>كنترول ثاني<small>اللي معه هالرابط بيتحكم بالشاشة وبيشوف الأجوبة. تعديلاتك ما بتنتقل معه</small></span><button type="button" class="btn" data-copy="var">انسخ الرابط</button></div>
   <div class="acts"><button class="btn go" value="x">تمام</button><button type="button" class="btn danger push" id="rekey">وقّف الروابط القديمة</button></div>
 </form></dialog>
 
 <div id="toast" role="status" hidden><span></span><button hidden>تراجع</button></div>
 
-<script src="link.js?v=4"></script>
+<script src="link.js?v=6"></script>
+<script src="cue.js?v=5"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -292,12 +296,17 @@ const peers = new Map(); // id -> { role, v, ready, seen }
 let waiting = null, waitT;
 const needAt = new Map(); // picture id -> last time it was sent
 const net = Cup.control(Cup.getKey(true), {
-  getState: () => live,
+  getState: () => live, getCard: () => mcCard(),
   onNet: () => paintPeers(),
   onNeed(id) { const q = [liveQ, ...list].find((x) => x && x.p && picId(x.p) === id); if (q && Date.now() - (needAt.get(id) || 0) > 700) { needAt.set(id, Date.now()); net.pic(id, q.p); } },
   onPeer(p) { peers.set(p.id, { role: p.role, v: p.v, ready: p.ready, mute: p.mute, seen: Date.now() }); paintPeers(); report(); },
   onTakeover(s) { clearTimeout(memoT); live = s; liveQ = list.find((x) => x.id === s.qid) || null; keepLive(); paint(); },
 });
+// what the MC gets: the question on the screen with its answer. It has its own topic, so the audience screen never receives it
+function mcCard() {
+  const q = liveQ && liveQ.id === live.qid ? liveQ : null;
+  return { v: live.v, k: live.k, nm: live.nm, title: q && live.k ? q.q : '', tag: live.tag, sp: live.sp, q: live.q ? (q ? q.q : live.q) : '', a: live.q && q ? q.a : '', memo: !!live.memo, verdict: live.verdict ? live.verdict.type : null };
+}
 const keepLive = () => { Cup.store.set('cup_live', JSON.stringify(live)); Cup.store.set('cup_liveq', JSON.stringify(liveQ)); };
 let fresh = false;
 function push(patch) {
@@ -366,6 +375,7 @@ function report() {
   const got = (role) => [...peers.values()].some((p) => p.role === role && p.v >= waiting.v);
   const scr = got('screen'), snd = got('sound'), s = $('say');
   if (scr && snd) { s.textContent = waiting.name + ': وصلت للشاشة وللصوت'; s.className = 'good'; waiting = null; clearTimeout(waitT); return; }
+  if (scr && !online('sound').length && online('screen').some((p) => p.ready && !p.mute)) { s.textContent = waiting.name + ': وصلت للشاشة، والصوت طلع منها'; s.className = 'good'; waiting = null; clearTimeout(waitT); return; }
   if (!waiting.late) { s.textContent = waiting.name + ': عم تنبعت'; s.className = ''; return; }
   s.className = 'bad';
   s.textContent = waiting.name + ': ' + (scr ? 'وصلت للشاشة بس ما وصلت للصوت' : snd ? 'وصلت للصوت بس ما وصلت للشاشة' : 'ما وصلت لا للشاشة ولا للصوت');
@@ -375,7 +385,18 @@ function paintPeers() {
   $('pScreen').className = 'peer' + (scr.length ? ' up' : ''); $('pScreen').textContent = scr.length ? 'الشاشة متصلة' : 'الشاشة مش متصلة';
   $('pSound').className = 'peer' + (mute ? ' half' : ready ? ' up' : snd.length ? ' half' : '');
   $('pSound').textContent = mute ? 'الصوت متصل، ميوت' : ready ? 'الصوت جاهز' : snd.length ? 'الصوت فاتح بس ما كبس ابدأ' : 'الصوت مش متصل';
+  const mc = online('mc').length; $('pMc').className = 'peer' + (mc ? ' up' : ''); $('pMc').textContent = mc ? 'الـ MC متصل' : 'الـ MC مش متصل';
+  const st = (a) => !a.length ? 'none' : !a.some((p) => p.ready) ? 'wait' : a.some((p) => p.ready && !p.mute) ? 'on' : 'off';
+  Cue.paint($('aScreen'), 'صوت الجمهور', st(scr)); Cue.paint($('aSound'), 'جهاز الصوت', st(snd));
 }
+// sound on / off for the audience screen or for the sound device
+function toggleSound(role) {
+  const a = online(role);
+  if (!a.some((p) => p.ready)) return toast(role === 'screen' ? 'اكبس مرة وحدة على شاشة الجمهور، عشان المتصفح يسمح بالصوت' : 'لازم مسؤول الصوت يكبس "ابدأ" أول');
+  const mute = a.some((p) => p.ready && !p.mute);
+  net.ask(role, mute, () => online(role).every((p) => p.mute === mute));
+}
+$('aScreen').onclick = () => toggleSound('screen'); $('aSound').onclick = () => toggleSound('sound');
 setInterval(paintPeers, 2000);
 
 /* ---------- drawing ---------- */

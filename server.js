@@ -7,8 +7,8 @@ const os = require('os');
 
 const PORT = process.env.PORT || 5050;
 const ROOT = __dirname;
-const PAGES = { '/': 'index.html', '/var': 'var.html', '/sound': 'sound.html', '/screen': 'screen.html' };
-const FILES = ['index.html', 'var.html', 'sound.html', 'screen.html', 'link.js', 'cup.css', 'logo.svg', 'questions.json'];
+const PAGES = { '/': 'index.html', '/var': 'var.html', '/sound': 'sound.html', '/screen': 'screen.html', '/mc': 'mc.html' };
+const FILES = ['index.html', 'var.html', 'sound.html', 'screen.html', 'mc.html', 'link.js', 'cue.js', 'cup.css', 'logo.svg', 'questions.json'];
 const ASSET = /^\/(img\/[a-z0-9-]+\.webp|fonts\/alexandria-(arabic|latin)\.woff2|sounds\/(correct|wrong)\.mp3)$/;
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -17,7 +17,7 @@ const MIME = {
 
 // room = the secret key from the links; without it there is nothing to listen to or send into
 const rooms = new Map(); // room -> { clients: Set<{res, topics}>, retained: Map<topic, json> }
-const ROOM = /^[\w-]{22}$/, TOPIC = /^[sdup]$/;
+const ROOM = /^[\w-]{22}$/, TOPIC = /^[sdupm]$/;
 const roomOf = (name) => {
   if (!rooms.has(name)) {
     if (rooms.size > 50) for (const [k, r] of rooms) if (!r.clients.size) rooms.delete(k);

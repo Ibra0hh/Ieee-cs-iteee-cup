@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <title>الصوت | ITEEE CUP IV</title>
 <link rel="icon" href="logo.svg">
-<link rel="stylesheet" href="cup.css?v=4">
+<link rel="stylesheet" href="cup.css?v=6">
 <style>
   body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
   .bar, .foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px; background: var(--panel); font-size: 15px; }
@@ -29,9 +29,10 @@
   @keyframes hit { from { transform: scale(1.5); opacity: .2; } }
   .foot { flex-wrap: wrap; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
   .foot button { min-height: 44px; padding: 0 16px; border-radius: 9px; background: var(--raise); font-weight: 700; margin-inline-start: 6px; }
-  #mute { display: inline-flex; align-items: center; justify-content: center; min-width: 158px; gap: 12px; min-height: 64px; margin: 0; padding: 0 22px; border-radius: 32px; border: 3px solid var(--cream); background: var(--amber); color: var(--type); font-weight: 700; font-size: 20px; }
-  #mute svg { width: 38px; height: 38px; flex: none; }
-  #mute[aria-pressed=true] { background: var(--raise); border-color: var(--no-soft); color: var(--no-soft); }
+  .foot .spk { flex: 1 1 40%; padding: 4px 10px; justify-content: center; min-height: 64px; margin: 0; border-radius: 32px; border-width: 3px; }
+  .foot .spk svg { width: 34px; height: 34px; } .foot .spk small { font-size: 14px; } .foot .spk b { font-size: 19px; }
+  .foot .spk[data-st=on] { background: var(--amber); } .foot .spk[data-st=none] { background: none; }
+  .foot > span { flex: 1 1 100%; text-align: center; }
   #gate { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px; text-align: center; }
   #gate .logo { width: 130px; }
   #gate button { background: var(--amber); color: var(--type); border: 3px solid var(--cream); font-weight: 700; font-size: 28px; padding: 16px 64px; border-radius: 40px; }
@@ -43,7 +44,8 @@
 <div class="bar"><b>الصوت</b><span class="link" id="link">الكنترول مش متصل</span></div>
 <div id="cue" class="wait" role="status"><p>بانتظار الكنترول</p></div>
 <div class="foot">
-  <button id="mute" aria-pressed="false"></button>
+  <button class="spk" id="aud"></button>
+  <button class="spk" id="mute"></button>
   <span>جرّب:<button data-test="correct">صح</button><button data-test="wrong">غلط</button></span>
 </div>
 <div id="gate" class="curtain">
@@ -52,43 +54,28 @@
   <p id="gateNote">اكبسها مرة وحدة عشان المتصفح يسمح بالصوت. خلّي هاي الصفحة مفتوحة قدامك طول المسابقة.</p>
 </div>
 
-<script src="link.js?v=4"></script>
+<script src="link.js?v=6"></script>
+<script src="cue.js?v=5"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const ICON = {
   correct: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="square" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6.5"/></svg>',
   wrong: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="square" aria-hidden="true"><path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/></svg>',
 };
-const custom = {}; // sounds/correct.mp3 and sounds/wrong.mp3, if they were added to the site
-let ctx, out, started = false, muted = Cup.store.get('cup_mute') === '1', lastVerdict = null, state = null, testTimer;
+const me = Cue('cup_mute');
+let lastVerdict = null, state = null, testTimer, side = null, control = false;
+let aud = null; // the audience screen's last answer: is its sound allowed, is it muted
 
-function tone(freq, start, dur, type, peak) {
-  const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + start;
-  o.type = type; o.frequency.value = freq;
-  g.gain.setValueAtTime(.0001, t);
-  g.gain.exponentialRampToValueAtTime(peak, t + .012);
-  g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-  o.connect(g).connect(out); o.start(t); o.stop(t + dur + .05);
+/* two buttons: the sound the audience hears, and the sound of this device. Mute: the correct / wrong cue still shows */
+function paintSound() {
+  const on = aud && Date.now() - aud.seen < 10000;
+  Cue.paint($('aud'), 'صوت الجمهور', !on ? 'none' : !aud.ready ? 'wait' : aud.mute ? 'off' : 'on');
+  Cue.paint($('mute'), 'صوت هالجهاز', me.muted ? 'off' : 'on');
 }
-function play(type) {
-  if (!started || muted) return;
-  ctx.resume();
-  if (custom[type]) { const s = ctx.createBufferSource(); s.buffer = custom[type]; s.connect(out); s.start(); return; }
-  if (type === 'correct') [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { tone(f, i * .085, i === 3 ? .9 : .3, 'triangle', .5); tone(f * 2, i * .085, .25, 'sine', .12); });
-  else [0, .26].forEach((s) => { const d = s ? .62 : .2; tone(147, s, d, 'sawtooth', .34); tone(155.5, s, d, 'square', .2); });
-}
-
-// mute: nothing comes out of this site; the correct / wrong cue still shows
-const SPEAKER = '<path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/>';
-function paintMute() {
-  const b = $('mute'); b.setAttribute('aria-pressed', muted); b.setAttribute('aria-label', 'ميوت');
-  b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + SPEAKER + (muted ? '<path d="M17 9l5 6M22 9l-5 6"/>' : '<path d="M16.5 8.5a5 5 0 0 1 0 7M19.3 5.7a9 9 0 0 1 0 12.6"/>') + '</svg>';
-  b.append(muted ? 'ميوت' : 'شغّال');
-}
-$('mute').onclick = () => {
-  muted = !muted; Cup.store.set('cup_mute', muted ? '1' : '0');
-  if (out) out.gain.value = muted ? 0 : 1; // cuts a cue that is already playing
-  paintMute(); if (side) side.pong();
+$('mute').onclick = () => { me.mute(!me.muted); paintSound(); if (side) side.pong(); };
+$('aud').onclick = () => {
+  if (!aud || !aud.ready) { $('link').textContent = 'اكبسوا مرة على شاشة الجمهور'; return; }
+  const mute = !aud.mute; side.ask('screen', mute, () => aud.mute === mute);
 };
 
 function paint() {
@@ -98,31 +85,28 @@ function paint() {
   c.firstChild.textContent = state && state.q ? 'استعد' : 'ما في سؤال على الشاشة';
   if (state && state.q) { const p = document.createElement('small'); p.textContent = state.tag || 'السؤال ' + state.n; c.prepend(p); }
 }
-function cue(type) { const c = $('cue'); c.classList.remove('hit'); void c.offsetWidth; c.classList.add('hit'); play(type); navigator.vibrate?.(120); }
+function cue(type) { const c = $('cue'); c.classList.remove('hit'); void c.offsetWidth; c.classList.add('hit'); me.play(type); if (side) side.cue('screen', type); navigator.vibrate?.(120); }
 
-let side = null; paintMute();
+paintSound();
 const key = Cup.getKey(false);
 if (!key) {
   $('go').hidden = true;
   $('gateNote').textContent = 'هاي الصفحة بتفتح من رابط الصوت اللي بصفحة الكنترول. اطلبه من مسؤول الكنترول.';
 } else {
   side = Cup.listen('sound', key, {
-    extra: () => ({ ready: started, mute: muted }),
-    onControl(on) { $('link').classList.toggle('up', on); $('link').textContent = on ? 'الكنترول متصل' : 'الكنترول مش متصل'; },
+    extra: () => ({ ready: me.ready, mute: me.muted }),
+    onSet(mute) { me.mute(mute); paintSound(); },
+    onPeer(p) { if (p.role === 'screen') { aud = { ready: p.ready, mute: p.mute, seen: Date.now() }; paintSound(); } },
+    onControl(on) { control = on; $('link').classList.toggle('up', on); $('link').textContent = on ? 'الكنترول متصل' : 'الكنترول مش متصل'; },
     onState(s, fresh) {
       const id = s.verdict ? s.verdict.id : null, isNew = id && id !== lastVerdict;
-      if (isNew && fresh) play(s.verdict.type); // sound first, drawing after
+      if (isNew && fresh) me.play(s.verdict.type); // sound first, drawing after
       state = s; lastVerdict = id; clearTimeout(testTimer); paint();
       if (isNew && fresh) { const c = $('cue'); void c.offsetWidth; c.classList.add('hit'); navigator.vibrate?.(120); }
     },
   });
-  $('go').onclick = async () => {
-    ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
-    out = ctx.createGain(); out.gain.value = muted ? 0 : 1; out.connect(ctx.destination);
-    ctx.resume(); started = true; $('gate').remove(); Cup.keepAwake(); side.pong();
-    for (const t of ['correct', 'wrong'])
-      fetch('sounds/' + t + '.mp3').then((r) => r.ok ? r.arrayBuffer() : null).then((b) => b && ctx.decodeAudioData(b)).then((b) => { if (b) custom[t] = b; }).catch(() => {});
-  };
+  $('go').onclick = () => { me.start(() => side.pong()); $('gate').remove(); Cup.keepAwake(); };
+  setInterval(() => { if (!control) side.ping(); paintSound(); }, 3000); // control asks the screen all the time; if it is closed, ask from here
 }
 document.querySelectorAll('[data-test]').forEach((b) => b.onclick = () => {
   const real = state; state = { verdict: { type: b.dataset.test } }; paint(); state = real; cue(b.dataset.test);
