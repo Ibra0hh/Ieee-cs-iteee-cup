@@ -190,7 +190,7 @@
 
 <dialog id="dBulk"><form method="dialog">
   <h3>ملف الأسئلة</h3>
-  <p>الأسئلة محفوظة على هاد المتصفح بس. نزّل نسخة بعد أي تعديل، وافتحها على أي جهاز ثاني.</p>
+  <p>تعديلاتك محفوظة على هاد المتصفح بس. نزّل نسخة بعد أي تعديل، وافتحها على أي جهاز ثاني.</p>
   <div class="row"><button type="button" class="btn go" id="open">افتح ملف أسئلة</button><button type="button" class="btn" id="save">نزّل نسخة</button><button type="button" class="btn" id="unmark">امسح علامات صح وغلط</button><input type="file" id="file" accept=".json" hidden></div>
   <h3 style="margin-top:22px">أو الصق أسئلة</h3>
   <p>كل سؤال بسطر: <b>السؤال | الجواب</b>. للخيارات: <b>السؤال | الجواب الصح | خيار | خيار</b>. وبينفع تنسخ الأعمدة من Excel زي ما هي، أو سطر <b>س:</b> وتحته سطر <b>ج:</b>.</p>
@@ -204,7 +204,7 @@
   <p id="lNote"></p>
   <div class="lk"><span>شاشة الجمهور<small>إذا كانت على جهاز ثاني</small></span><button type="button" class="btn" data-copy="screen">انسخ الرابط</button></div>
   <div class="lk"><span>الصوت<small>للشخص اللي ماسك السماعات</small></span><button type="button" class="btn" data-copy="sound">انسخ الرابط</button></div>
-  <div class="lk"><span>كنترول ثاني<small>اللي معه هالرابط بيتحكم بالشاشة. الأسئلة ما بتنتقل معه</small></span><button type="button" class="btn" data-copy="var">انسخ الرابط</button></div>
+  <div class="lk"><span>كنترول ثاني<small>اللي معه هالرابط بيتحكم بالشاشة وبيشوف الأجوبة. تعديلاتك ما بتنتقل معه</small></span><button type="button" class="btn" data-copy="var">انسخ الرابط</button></div>
   <div class="acts"><button class="btn go" value="x">تمام</button><button type="button" class="btn danger push" id="rekey">وقّف الروابط القديمة</button></div>
 </form></dialog>
 
@@ -278,6 +278,21 @@ function replaceList(next, text) {
   list = next; if (!cur()) sel = list[0] && list[0].id;
   saveList(); paint();
   toast(text, () => { list = old; if (!cur()) sel = list[0] && list[0].id; saveList(); paint(); });
+}
+
+/* ---------- the cup's questions: questions.json opens by itself on any computer ---------- */
+async function loadCup() {
+  if (list.length && Cup.store.get('cup_got')) return;
+  if (!list.length) $('empty').firstElementChild.textContent = 'عم تتحمّل أسئلة الكأس...';
+  let cup;
+  try { const r = await fetch('questions.json'); if (!r.ok) throw 0; cup = (await r.json()).map(clean); }
+  catch { toast('ما قدرت أحمّل الأسئلة. تأكد من النت، بجرّب لحالي كمان شوي'); setTimeout(loadCup, 5000); return; }
+  Cup.store.set('cup_got', '1');
+  const ids = new Set(cup.map((x) => x.id));
+  if (list.some((x) => ids.has(x.id))) return; // already here, maybe edited: leave them alone
+  list = [...cup, ...list]; if (!cur()) sel = list[0].id; // questions typed on this computer stay, after the cup's
+  if (live.qid && !liveQ) liveQ = list.find((x) => x.id === live.qid) || null; // joined while a question was already on the screen
+  saveList(); paint(); toast('الأسئلة جاهزة: ' + cup.filter((x) => !x.k).length + ' سؤال');
 }
 
 /* ---------- live state ---------- */
@@ -584,7 +599,7 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('storage', (e) => { if (e.key === 'cup_q') { list = readJson('cup_q', list); paint(); } });
 
-paint(); paintPeers(); armMemo(); Cup.keepAwake();
+paint(); paintPeers(); armMemo(); Cup.keepAwake(); loadCup();
 </script>
 </body>
 </html>

@@ -8,11 +8,11 @@ const os = require('os');
 const PORT = process.env.PORT || 5050;
 const ROOT = __dirname;
 const PAGES = { '/': 'index.html', '/var': 'var.html', '/sound': 'sound.html', '/screen': 'screen.html' };
-const FILES = ['index.html', 'var.html', 'sound.html', 'screen.html', 'link.js', 'parse.js', 'cup.css', 'logo.svg'];
+const FILES = ['index.html', 'var.html', 'sound.html', 'screen.html', 'link.js', 'parse.js', 'cup.css', 'logo.svg', 'questions.json'];
 const ASSET = /^\/(img\/[a-z0-9-]+\.webp|fonts\/alexandria-(arabic|latin)\.woff2|sounds\/(correct|wrong)\.mp3)$/;
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg',
+  '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.json': 'application/json; charset=utf-8',
 };
 
 // room = the secret key from the links; without it there is nothing to listen to or send into

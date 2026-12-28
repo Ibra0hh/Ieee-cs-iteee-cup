@@ -12,7 +12,7 @@ Three pages for a live competition, linked in real time.
 
 **Offline:** `node server.js` (or `start.bat`), open `http://localhost:5050/var` and hand out the links it shows on the same Wi-Fi.
 
-**Links and questions.** The control page makes a secret key and puts it in the links it hands out; messages are encrypted with it. The pages here do nothing without that link. Questions are stored only in the control browser, and move between computers as a JSON file. This repo is public, so do not commit questions, answers or links to it.
+**Links and questions.** The control page makes a secret key and puts it in the links it hands out; messages are encrypted with it. The pages here do nothing without that link. The cup's questions are in `questions.json` and open by themselves in the control page on any computer. Edits stay in the browser they were made in, and move as a JSON file. Do not commit the links: whoever has one can control the screen.
 
 **Look.** `img/` holds the slide backgrounds from the cup's deck (`bg-*` question, `ok-*` correct, `no-*` wrong, `vs-*` teams, `t-*` titles). Text is live, so every question can be edited. The deck's font, Codec Pro, is a paid face and is not here: it is used if the computer has it, otherwise Alexandria (`fonts/`, SIL Open Font License 1.1, https://fonts.google.com/specimen/Alexandria).
 
