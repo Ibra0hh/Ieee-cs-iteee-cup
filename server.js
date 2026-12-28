@@ -1,23 +1,31 @@
 // Offline fallback: serves the same pages and relays messages on the local Wi-Fi.
-// Zero dependencies: `node server.js`
+// Zero dependencies: `node server.js`. Plan-B.bat runs it with PLANB=1: two laptops and one cable, and the second one only types ADDRESS/screen.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const os = require('os');
 
 const PORT = process.env.PORT || 5050;
 const ROOT = __dirname;
-const PAGES = { '/': 'index.html', '/var': 'var.html', '/sound': 'sound.html', '/screen': 'screen.html', '/mc': 'mc.html' };
-const FILES = ['index.html', 'var.html', 'sound.html', 'screen.html', 'mc.html', 'link.js', 'cue.js', 'cup.css', 'logo.svg', 'questions.json'];
-const ASSET = /^\/(img\/[a-z0-9-]+\.webp|fonts\/alexandria-(arabic|latin)\.woff2|sounds\/(correct|wrong)\.mp3)$/;
+const PAGES = { '/': 'index.html', '/var': 'var.html', '/sound': 'sound.html', '/screen': 'screen.html', '/mc': 'mc.html', '/judge': 'judge.html' };
+const FILES = ['index.html', 'var.html', 'sound.html', 'screen.html', 'mc.html', 'judge.html', 'link.js', 'cue.js', 'pads.js', 'cup.css', 'logo.svg', 'questions.json'];
+const ASSET = /^\/(img\/[a-z0-9-]+\.webp|fonts\/alexandria-(arabic|latin)\.woff2|sounds\/(correct|wrong)\.mp3|video\/[a-z0-9-]+\.mp4)$/;
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.json': 'application/json; charset=utf-8',
 };
 
 // room = the secret key from the links; without it there is nothing to listen to or send into
 const rooms = new Map(); // room -> { clients: Set<{res, topics}>, retained: Map<topic, json> }
-const ROOM = /^[\w-]{22}$/, TOPIC = /^[sdupm]$/;
+const ROOM = /^[\w-]{22}$/, TOPIC = /^[sdupmq]$/;
+// plan B: one key for this computer, handed out by the short addresses; kept outside this folder so it is never committed
+let KEY = null;
+if (process.env.PLANB === '1') {
+  const f = path.join(os.tmpdir(), 'iteee-cup-plan-b.key');
+  try { KEY = fs.readFileSync(f, 'utf8').trim(); } catch {}
+  if (!ROOM.test(KEY || '')) { KEY = crypto.randomBytes(16).toString('base64url'); try { fs.writeFileSync(f, KEY); } catch {} }
+}
 const roomOf = (name) => {
   if (!rooms.has(name)) {
     if (rooms.size > 50) for (const [k, r] of rooms) if (!r.clients.size) rooms.delete(k);
@@ -27,11 +35,13 @@ const roomOf = (name) => {
 };
 const write = (c, m, retained) => c.res.write(`data: {"retained":${retained},"m":${m}}\n\n`);
 
-function lanIps() {
+function lanIps() { // the cable first (169.254.* is what two laptops give themselves with nothing between them)
   const ips = [];
-  for (const list of Object.values(os.networkInterfaces()))
-    for (const i of list || []) if (i.family === 'IPv4' && !i.internal && /^(192\.168|10|172\.(1[6-9]|2\d|3[01]))\./.test(i.address)) ips.push(i.address);
-  return ips;
+  for (const [name, list] of Object.entries(os.networkInterfaces())) {
+    if (/vEthernet|WSL|VirtualBox|VMware|Tailscale|Hamachi|Bluetooth/i.test(name)) continue;
+    for (const i of list || []) if (i.family === 'IPv4' && !i.internal && /^(169\.254|192\.168|10|172\.(1[6-9]|2\d|3[01]))\./.test(i.address)) ips.push({ ip: i.address, cable: /^169\.254\./.test(i.address) || /ethernet/i.test(name) });
+  }
+  return ips.sort((a, b) => b.cable - a.cable).map((x) => x.ip);
 }
 
 const server = http.createServer((req, res) => {
@@ -68,7 +78,14 @@ const server = http.createServer((req, res) => {
 
   if (url.pathname === '/info') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-    res.end(JSON.stringify({ urls: lanIps().map((ip) => `http://${ip}:${PORT}/`) }));
+    res.end(JSON.stringify({ urls: lanIps().map((ip) => `http://${ip}:${PORT}/`), planb: !!KEY }));
+    return;
+  }
+
+  if (KEY && url.pathname !== '/' && PAGES[url.pathname]) {
+    const here = /^(::1|127\.|::ffff:127\.)/.test(req.socket.remoteAddress || '');
+    if (!here && /^\/(var|judge)$/.test(url.pathname)) { res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' }).end('هاي الصفحة بتفتح من لابتوب الكنترول نفسه'); return; }
+    res.writeHead(302, { Location: '/' + PAGES[url.pathname] + '#k=' + KEY, 'Cache-Control': 'no-store' }).end();
     return;
   }
 
@@ -78,6 +95,13 @@ const server = http.createServer((req, res) => {
   const file = path.join(ROOT, name);
   fs.stat(file, (err, st) => {
     if (err) { res.writeHead(404).end('not found'); return; }
+    const part = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || ''); // a video asks for pieces
+    if (part && +part[1] < st.size) {
+      const start = +part[1], end = part[2] ? Math.min(+part[2], st.size - 1) : st.size - 1;
+      res.writeHead(206, { 'Content-Type': MIME[path.extname(file)], 'Content-Length': end - start + 1, 'Content-Range': `bytes ${start}-${end}/${st.size}`, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-cache' });
+      fs.createReadStream(file, { start, end }).pipe(res);
+      return;
+    }
     res.writeHead(200, { 'Content-Type': MIME[path.extname(file)], 'Content-Length': st.size, 'Cache-Control': 'no-cache' });
     if (req.method === 'HEAD') { res.end(); return; }
     fs.createReadStream(file).pipe(res);
@@ -87,9 +111,11 @@ const server = http.createServer((req, res) => {
 // keep the connections alive through idle phones / routers
 setInterval(() => { for (const r of rooms.values()) for (const c of r.clients) c.res.write(': ping\n\n'); }, 10000).unref();
 
+server.on('error', (e) => { console.log(e.code === 'EADDRINUSE' ? `\n  Already running: open http://localhost:${PORT}/var` : e.message); process.exit(1); });
 server.listen(PORT, '0.0.0.0', () => {
   console.log('\n  ITEEE CUP IV: offline server is running\n');
   console.log(`  Control panel, on this PC:   http://localhost:${PORT}/var`);
+  if (KEY) console.log(`  Audience screen, second PC:  ${(lanIps()[0] || 'plug the cable, then see the control page')}:${PORT}/screen`);
   console.log('  The links for the screen and the sound operator are inside it ("الروابط").');
   console.log('  Keep this window open. Ctrl+C to stop.\n');
 });

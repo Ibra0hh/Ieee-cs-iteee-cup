@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <title>الكنترول | ITEEE CUP IV</title>
 <link rel="icon" href="logo.svg">
-<link rel="stylesheet" href="cup.css?v=6">
+<link rel="stylesheet" href="cup.css?v=7">
 <style>
   body { height: 100dvh; overflow: hidden; display: grid; grid-template: "bar bar" auto "main list" minmax(0, 1fr) / minmax(0, 1fr) clamp(300px, 27vw, 420px); direction: ltr; font-size: 16px; line-height: 1.6; }
   body > * { direction: rtl; }
@@ -51,8 +51,8 @@
   #empty { padding: 24px 20px; display: grid; gap: 12px; }
   #empty p { margin: 0; color: var(--dim); }
 
-  /* selected question -> what is on the screen -> verdict */
-  main { grid-area: main; min-height: 0; display: grid; grid-template: "live pick" minmax(0, 1fr) "judge judge" auto / minmax(0, 1.12fr) minmax(0, 1fr); gap: 22px 14px; padding: 14px 16px 0; direction: ltr; }
+  /* selected question -> what is on the screen */
+  main { grid-area: main; min-height: 0; display: grid; grid-template: "live pick" minmax(0, 1fr) "strip strip" auto / minmax(0, 1.12fr) minmax(0, 1fr); gap: 10px 14px; padding: 14px 16px 10px; direction: ltr; }
   main > * { direction: rtl; min-width: 0; }
   h2 { margin: 0; font-size: 16px; font-weight: 700; color: var(--dim); }
   .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 42px; }
@@ -73,24 +73,17 @@
   #frame iframe, #pframe iframe { border: 0; border-radius: 10px; background: #000; width: min(100cqw, 177.78cqh); aspect-ratio: 16 / 9; pointer-events: none; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .row .btn { flex: 1; }
+  #vTime { flex: none; min-width: 6.5em; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
   #team { font-size: 15px; }
   #team .btn { flex: 0 1 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; display: inline-block; }
   #team .btn[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--amber); }
 
-  /* the verdict: its own strip, and two presses (choose, then confirm) */
-  #judge { grid-area: judge; margin: 0 -16px; padding: 14px 16px; border-top: 3px solid var(--amber); background: #0d0000; display: grid; grid-template-columns: minmax(150px, 210px) minmax(0, 1fr); gap: 16px; align-items: center; }
-  #judge h2 { color: var(--cream); font-size: 19px; font-weight: 800; }
-  #pads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; height: clamp(88px, 17vh, 150px); }
-  .pad { position: relative; overflow: hidden; border-radius: 16px; color: #fff; font-weight: 800; font-size: clamp(34px, 6.5vh, 64px); line-height: 1.2; display: flex; align-items: center; justify-content: center; gap: .35em; transition: transform .08s, filter .15s; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-  .pad svg { width: .95em; height: .95em; }
-  .pad kbd { font-size: .36em; padding: 2px 10px; }
-  .pad.ok { background: var(--ok); } .pad.no { background: var(--no); }
-  .pad:hover { filter: brightness(1.12); }
-  .pad:active { transform: scale(.98); }
-  .busy .pad { filter: saturate(.35) brightness(.6); }
-  .pad.armed { box-shadow: inset 0 0 0 6px var(--cream); } .pad.rest { opacity: .3; }
-  .pad.armed::after { content: ""; position: absolute; inset: auto 0 0 0; height: 12px; background: var(--cream); transform-origin: right; animation: left 4s linear forwards; } @keyframes left { to { transform: scaleX(0); } }
-  #say { font-weight: 700; font-size: 15px; line-height: 1.6; min-height: 3.2em; color: var(--dim); } #say.ask { color: var(--amber); }
+  #strip { grid-area: strip; }
+  #strip.on { margin: 6px -16px -10px; padding: 12px 16px 10px; border-top: 3px solid var(--amber); background: #0d0000; } /* plan B: correct / wrong here, apart from the slides */
+  #pads { gap: 32px; height: clamp(80px, 15vh, 140px); margin-bottom: 8px; }
+  #sayRow { display: flex; align-items: center; gap: 12px; min-height: 42px; }
+  #say { flex: 1; font-weight: 700; color: var(--dim); } #say.ask { color: var(--amber); }
+  #lanUrl { padding: 8px 14px; border-radius: 9px; background: var(--cream); color: #3d0404; font-weight: 700; } #lanUrl b { font-size: 20px; user-select: all; }
   #say.good { color: var(--ok-soft); } #say.bad { color: var(--no-soft); }
 
   dialog { width: min(680px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; border: 0; border-radius: 16px; background: var(--panel); color: var(--cream); padding: 22px 24px; }
@@ -115,21 +108,19 @@
   #listClose { display: none; }
 
   @media (min-width: 901px) { #card { flex: none; max-height: 45%; padding: 9px 16px; } #card .dup { display: none; } #card .ans:first-child, #card .dup + .ans, #card .dup + .none { margin-top: 0; } #card .q { font-size: 17px; } #card .memo { margin-bottom: 4px; font-size: 14px; } #card .ans { margin-top: 4px; text-align: right; } }
-  @media (max-height: 700px) and (min-width: 901px) { main { gap: 12px 14px; padding-top: 8px; } #judge { padding-block: 10px; } }
+  @media (max-height: 700px) and (min-width: 901px) { main { gap: 6px 14px; padding: 8px 16px 6px; } }
 
-  /* phone or small tablet: one column, verdict under the thumb, list slides over */
+  /* phone or small tablet: one column, list slides over */
   @media (max-width: 900px) {
     body { grid-template: "bar" auto "main" minmax(0, 1fr) / minmax(0, 1fr); }
     #bar { flex-wrap: wrap; padding: 8px 12px; gap: 6px 14px; } #bar > b, #bar .logo { display: none; }
     .peer { font-size: 14px; }
     #openList { display: inline-flex; } #bar .end { margin-inline-start: 0; flex: 1 1 100%; order: -1; } #bar .end .btn { flex: 1; }
     #side { position: fixed; inset: 0; z-index: 10; display: none; } #side.on { display: flex; } #listClose { display: inline-flex; }
-    main { grid-template: "pick" minmax(0, 1fr) "live" auto "judge" auto / minmax(0, 1fr); gap: 14px; padding: 10px 12px 0; }
-    #judge { margin: 0 -12px; padding: 10px 12px 14px; grid-template-columns: minmax(0, 1fr); gap: 8px; } #judge > div:first-child { display: flex; align-items: baseline; gap: 12px; } #say { min-height: 1.6em; } #pads { gap: 18px; height: 15vh; }
+    main { grid-template: "pick" minmax(0, 1fr) "live" auto "strip" auto / minmax(0, 1fr); gap: 12px; padding: 10px 12px 14px; }
     #frame, #pframe, #live .head { display: none; }
     #card .q { font-size: 19px; }
     kbd { display: none; }
-    .pad { font-size: min(11vw, 7vh); padding: 0 8px; }
     #team { font-size: 14px; } #team .btn { padding: 4px 11px; font-size: 14px; }
     #toast { top: 12px; bottom: auto; left: 12px; max-width: none; justify-content: space-between; }
   }
@@ -141,6 +132,7 @@
   <span class="peer" id="pScreen">الشاشة مش متصلة</span>
   <span class="peer" id="pSound">الصوت مش متصل</span>
   <span class="peer" id="pMc">الـ MC مش متصل</span>
+  <span class="peer" id="pJudge">الحكم مش متصل</span>
   <button class="spk" id="aScreen"></button><button class="spk" id="aSound"></button>
   <div class="end">
     <button class="btn" id="openList">الأسئلة</button>
@@ -160,17 +152,13 @@
   <section id="live">
     <div class="head"><h2 id="liveHead">على الشاشة هلأ</h2></div>
     <div id="frame"></div>
+    <div id="lanUrl" hidden>شاشة الجمهور على اللابتوب الثاني، افتح Chrome واكتب: <b dir="ltr"></b></div>
+    <div class="row" id="vctl" hidden><button class="btn" id="vPlay"><span></span> <kbd>Space</kbd></button><button class="btn" id="vAgain">من الأول</button><span id="vTime" dir="ltr"></span></div>
     <div class="row" id="team" hidden></div>
     <div class="row"><button class="btn" id="reveal">اكشف الجواب بس <kbd>3</kbd></button><button class="btn" id="idle">شاشة الكأس <kbd>0</kbd></button></div>
   </section>
 
-  <section id="judge">
-  <div><h2>الحكم</h2><div id="say" role="status">كل حكم كبستين: اختار وأكّد</div></div>
-  <div id="pads">
-    <button class="pad ok" data-type="correct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="square" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6.5"/></svg><span>صح</span> <kbd>1</kbd></button>
-    <button class="pad no" data-type="wrong"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="square" aria-hidden="true"><path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/></svg><span>غلط</span> <kbd>2</kbd></button>
-  </div>
-  </section>
+  <section id="strip"><div id="pads" class="pads" hidden></div><div id="sayRow"><div id="say" role="status"></div><button class="btn" id="padsToggle" hidden></button></div></section>
 </main>
 
 <aside id="side" aria-label="الأسئلة">
@@ -207,14 +195,17 @@
   <div class="lk"><span>شاشة الجمهور<small>إذا كانت على جهاز ثاني</small></span><button type="button" class="btn" data-copy="screen">انسخ الرابط</button></div>
   <div class="lk"><span>الصوت<small>للشخص اللي ماسك السماعات</small></span><button type="button" class="btn" data-copy="sound">انسخ الرابط</button></div>
   <div class="lk"><span>الـ MC<small>على تليفونه: السؤال اللي قدام الجمهور وجوابه من أول لحظة</small></span><button type="button" class="btn" data-copy="mc">انسخ الرابط</button></div>
+  <div class="lk"><span>الحكم<small>أزرار صح وغلط، وكل الأسئلة مع أجوبتها</small></span><a class="btn" href="judge.html" target="cup-judge">افتحها هون</a><button type="button" class="btn" data-copy="judge">انسخ الرابط</button></div>
+  <div class="lk" id="lkZip"><span>نسخة بدون نت<small>السيستم كله بملف ZIP. فكّه واكبس على Plan-B.bat</small></span><a class="btn" href="https://github.com/Ibra0hh/Ieee-cs-iteee-cup/archive/refs/heads/main.zip">نزّلها</a></div>
   <div class="lk"><span>كنترول ثاني<small>اللي معه هالرابط بيتحكم بالشاشة وبيشوف الأجوبة. تعديلاتك ما بتنتقل معه</small></span><button type="button" class="btn" data-copy="var">انسخ الرابط</button></div>
   <div class="acts"><button class="btn go" value="x">تمام</button><button type="button" class="btn danger push" id="rekey">وقّف الروابط القديمة</button></div>
 </form></dialog>
 
 <div id="toast" role="status" hidden><span></span><button hidden>تراجع</button></div>
 
-<script src="link.js?v=6"></script>
+<script src="link.js?v=8"></script>
 <script src="cue.js?v=5"></script>
+<script src="pads.js?v=1"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -226,7 +217,8 @@ const readJson = (k, d) => { try { return JSON.parse(Cup.store.get(k)) ?? d; } c
 const size = (x) => (x > 15 && x < 200 ? +x : null), rect = (r) => (Array.isArray(r) && r.length === 4 && r.every(Number.isFinite) ? r : null);
 const clean = (x) => {
   const q = { id: String(x.id || Cup.rid(6)), q: String(x.q || '').trim(), a: String(x.a || '').trim() };
-  if (x.k === 't' || x.k === 'vs') { // a slide from the deck: title, or the two teams
+  if (['t', 'vs', 'v'].includes(x.k)) { // a slide from the deck: title, the two teams, or a video
+    if (x.k === 'v') { q.vd = String(x.vd || '').replace(/[^a-z0-9-]/g, ''); q.d = +x.d || 1; if (x.lp) q.lp = 1; } // file, seconds, and whether it repeats
     q.k = x.k; q.bg = String(x.bg || 't-cup');
     if (x.k === 'vs') q.nm = [0, 1].map((i) => [0, 1].map((j) => String(((x.nm || [])[i] || [])[j] || '')));
   } else {
@@ -246,9 +238,9 @@ const clean = (x) => {
   if (['correct', 'wrong', 'shown'].includes(x.mark)) q.mark = x.mark;
   return q;
 };
-let list = (readJson('cup_q', null) || readJson('vs_q', []).map(clean)).filter((x) => x.k !== 't'); // the show starts at the two teams; // vs_q: questions typed in the first version
+let list = (readJson('cup_q', null) || readJson('vs_q', []).map(clean)).filter((x) => x.k !== 't' || /^\{/.test(Cup.store.get('cup_got'))); // title slides kept from an older version come back from the file, in order. vs_q: questions typed in the first version
 let sel = Cup.store.get('cup_sel'); if (!list.some((x) => x.id === sel)) sel = list[0] && list[0].id;
-const BLANK = { k: null, bg: null, nm: null, qid: null, n: 0, tag: null, sp: 0, g: null, lt: null, q: '', ar: true, c: null, sz: null, p: null, rq: null, ra: null, ay: null, memo: null, ans: null, pick: null, verdict: null };
+const BLANK = { k: null, bg: null, nm: null, qid: null, n: 0, tag: null, sp: 0, g: null, lt: null, q: '', ar: true, c: null, sz: null, p: null, rq: null, ra: null, ay: null, memo: null, vid: null, ans: null, pick: null, verdict: null };
 let live = { v: 0, ...BLANK, ...readJson('cup_live', {}) };
 let liveQ = readJson('cup_liveq', null); // full copy of the question on screen, answer included; never sent
 
@@ -266,7 +258,9 @@ function slide(q, memo) {
   if (memo) Object.assign(s, { q: q.m.q, sz: [q.m.s], memo: { end: Date.now() + q.m.t * 1000 } });
   return s;
 }
+let listT;
 function saveList() {
+  clearTimeout(listT); listT = setTimeout(sendList, 300);
   if (!Cup.store.set('cup_q', JSON.stringify(list))) toast('المتصفح ما حفظ التعديل. لا تسكّر الصفحة ولا تحدّثها');
 }
 
@@ -295,19 +289,19 @@ async function loadCup() {
   p.textContent = empty;
   // got: what the file gave this computer before. New questions are added, changed ones are updated unless edited here, deleted ones stay deleted
   const sum = ({ mark, ...q }) => picId(JSON.stringify(clean(q)));
-  let got = !was || !list.length ? {} : was === '1' ? Object.fromEntries(cup.filter((x) => !/^(a\d|vs-auction)/.test(x.id)).map((x) => [x.id, sum(x)])) : readJson('cup_got', {});
+  let got = !was || !list.length ? {} : was === '1' ? Object.fromEntries(cup.filter((x) => /^(b\d|vs-buzzer)/.test(x.id)).map((x) => [x.id, sum(x)])) : readJson('cup_got', {});
   const next = list.slice(); let spot = 0, added = 0, changed = 0;
   for (const x of cup) {
     const i = next.findIndex((y) => y.id === x.id), s = sum(x);
     if (i >= 0) { if (got[x.id] && got[x.id] !== s && sum(next[i]) === got[x.id]) { next[i] = { ...x, ...(next[i].mark ? { mark: next[i].mark } : {}) }; changed++; } spot = i + 1; }
-    else if (!got[x.id]) { next.splice(spot++, 0, x); added += x.k ? 0 : 1; }
+    else if (!got[x.id]) { next.splice(spot++, 0, x); added++; }
     got[x.id] = s;
   }
   Cup.store.set('cup_got', JSON.stringify(got));
   if (!added && !changed && next.length === list.length) return;
   const first = !list.length; list = next; if (!cur()) sel = list[0].id; // questions typed on this computer stay, after the cup's
   if (live.qid && !liveQ) liveQ = list.find((x) => x.id === live.qid) || null; // joined while a question was already on the screen
-  saveList(); paint(); toast(first || !was ? 'الأسئلة جاهزة: ' + cup.filter((x) => !x.k).length + ' سؤال' : added ? 'انضاف ' + added + ' سؤال' : 'الأسئلة تحدّثت');
+  saveList(); paint(); toast(first || !was ? 'الأسئلة جاهزة: ' + cup.filter((x) => !x.k).length + ' سؤال' : added ? 'انضاف ' + added + ' للقائمة' : 'الأسئلة تحدّثت');
 }
 
 /* ---------- live state ---------- */
@@ -315,21 +309,37 @@ const peers = new Map(); // id -> { role, v, ready, seen }
 let waiting = null, waitT;
 const needAt = new Map(); // picture id -> last time it was sent
 const net = Cup.control(Cup.getKey(true), {
-  getState: () => live, getCard: () => mcCard(),
+  getState: () => live, getCard: () => mcCard(), getList: judgeList,
+  onJudge(m) { // correct / wrong comes from the judge's page; it repeats the message until it sees the verdict on the state
+    if (m.qid !== live.qid || !WORD[m.type] || judged.has(m.n) || Date.now() < lockUntil) return; // too soon after the last one: its next repeat gets in
+    judged.add(m.n); verdict(m.type, m.n);
+  },
   onNet: () => paintPeers(),
   onNeed(id) { const q = [liveQ, ...list].find((x) => x && x.p && picId(x.p) === id); if (q && Date.now() - (needAt.get(id) || 0) > 700) { needAt.set(id, Date.now()); net.pic(id, q.p); } },
-  onPeer(p) { peers.set(p.id, { role: p.role, v: p.v, ready: p.ready, mute: p.mute, seen: Date.now() }); paintPeers(); report(); },
+  onPeer(p) { peers.set(p.id, { role: p.role, v: p.v, ready: p.ready, mute: p.mute, vids: p.vids, seen: Date.now() }); paintPeers(); paintLoaded(); report(); },
   onTakeover(s) { clearTimeout(memoT); live = s; liveQ = list.find((x) => x.id === s.qid) || null; keepLive(); paint(); },
 });
-// what the MC gets: the question on the screen with its answer. It has its own topic, so the audience screen never receives it
+// plan B (no internet, the local server): the two buttons can be here too
+const pads = Pads($('pads'), { say, confirm: (type) => verdict(type) });
+function paintPads() {
+  const on = Cup.LAN && Cup.store.get('cup_pads') !== '0';
+  $('pads').hidden = !on; $('strip').classList.toggle('on', on); $('padsToggle').hidden = !Cup.LAN; $('padsToggle').textContent = on ? 'خبّي صح وغلط' : 'أظهر صح وغلط هون';
+}
+$('padsToggle').onclick = () => { pads.cancel('التغى، ما انحكم إشي'); Cup.store.set('cup_pads', $('pads').hidden ? '1' : '0'); paintPads(); };
+const judged = new Set(), WORD = { correct: 'صح', wrong: 'غلط' };
+// the whole list for the judge's page: text and answers, no pictures. Sent again only when its text changed
+function judgeList() { return list.map(({ id, k, sec, tag, q, a, c, l, nt, sp, g }) => ({ id, k, sec, tag, q, a, c, l, nt, sp, g })); }
+let listSent = '';
+function sendList() { const h = picId(JSON.stringify(judgeList())); if (h !== listSent) { listSent = h; net.list(); } }
+// what the MC and the judge get: the question on the screen with its answer. It has its own topic, so the audience screen never receives it
 function mcCard() {
   const q = liveQ && liveQ.id === live.qid ? liveQ : null;
-  return { v: live.v, k: live.k, nm: live.nm, title: q && live.k ? q.q : '', tag: live.tag, sp: live.sp, q: live.q ? (q ? q.q : live.q) : '', a: live.q && q ? q.a : '', g: live.g, l: live.q && q && q.l || null, nt: live.q && q && q.nt || '', memo: !!live.memo, verdict: live.verdict ? live.verdict.type : null };
+  return { v: live.v, k: live.k, nm: live.nm, title: q && live.k ? q.q : '', tag: live.tag, sp: live.sp, q: live.q ? (q ? q.q : live.q) : '', a: live.q && q ? q.a : '', g: live.g, l: live.q && q && q.l || null, nt: live.q && q && q.nt || '', memo: !!live.memo, verdict: live.verdict ? live.verdict.type : null, qid: live.qid, c: live.q && q && q.c || null, mk: Object.fromEntries(list.filter((x) => x.mark).map((x) => [x.id, x.mark])) };
 }
 const keepLive = () => { Cup.store.set('cup_live', JSON.stringify(live)); Cup.store.set('cup_liveq', JSON.stringify(liveQ)); };
 let fresh = false;
 function push(patch) {
-  if (armed) arm(null);
+  pads.cancel();
   live = { ...live, ...patch, v: Math.max(Date.now(), live.v + 1) };
   net.publish();
   fresh = !!patch.verdict; preview(); fresh = false;
@@ -363,7 +373,24 @@ function show(id = sel) {
   liveQ = { ...q }; if (!q.mark && !q.k) { q.mark = 'shown'; saveList(); }
   sendPic(q);
   say(name(q) + (q.k ? '' : ' على الشاشة'));
-  push(slide(q, !!q.m));
+  push({ ...slide(q, !!q.m), ...(q.k === 'v' ? { vid: clip({ src: q.vd, d: q.d, lp: q.lp || 0 }, 0, true) } : {}) });
+}
+/* ---------- video: it plays on the audience screen, with its sound; from here play, pause, start over ---------- */
+const clip = (x, t, on) => ({ src: x.src, d: x.d, lp: x.lp, t, on, at: Date.now(), n: Cup.rid(6) });
+function clipAt() { const x = live.vid, p = x.t + (x.on ? (Date.now() - x.at) / 1000 : 0); return x.lp ? p % x.d : Math.min(p, x.d); }
+const clipOver = () => !live.vid.lp && clipAt() >= live.vid.d;
+function clipToggle() { if (live.vid) push({ vid: clipOver() ? clip(live.vid, 0, true) : clip(live.vid, clipAt(), !live.vid.on) }); }
+const mmss = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+function paintClip() {
+  const x = live.vid; $('vctl').hidden = !x; if (!x) return;
+  const over = clipOver(), text = over ? 'خلص، شغّله كمان مرة' : x.on ? 'وقّف الفيديو' : 'كمّل الفيديو', b = $('vPlay').firstChild;
+  if (b.textContent !== text) b.textContent = text;
+  $('vTime').textContent = mmss(clipAt()) + ' / ' + mmss(x.d);
+}
+function paintLoaded() {
+  const e = $('vLoad'), q = cur(); if (!e || !q) return;
+  const s = online('screen'), ok = s.length && s.every((p) => (p.vids || []).includes(q.vd));
+  e.className = ok ? 'ans' : 'none'; e.textContent = !s.length ? 'شاشة الجمهور مش متصلة' : ok ? 'محمّل على شاشة الجمهور وجاهز' : 'لسا عم يتحمّل على شاشة الجمهور';
 }
 const answer = () => liveQ && live.q && liveQ.a ? { text: liveQ.a, i: liveQ.c ? liveQ.i : null } : null;
 function reveal() {
@@ -371,35 +398,15 @@ function reveal() {
   if (!answer()) return say(live.g === 'auction' ? 'سؤال مزاد، ما إله جواب واحد ينكشف' : 'هاد السؤال ما إله جواب مكتوب', 'bad');
   push({ ...(live.memo ? slide(liveQ) : {}), ans: answer() }); say('الجواب على الشاشة');
 }
-// صح and غلط take two presses: the first chooses, the same one again confirms. The other one changes the choice.
-let armed = null, armedAt = 0, armT;
-const WORD = { correct: 'صح', wrong: 'غلط' };
-function arm(type) {
-  armed = type; armedAt = Date.now(); clearTimeout(armT);
-  if (type) armT = setTimeout(() => { arm(null); say('ما تأكدت، فما انحكم إشي'); }, 4000);
-  for (const b of document.querySelectorAll('.pad')) {
-    const me = b.dataset.type === type;
-    b.classList.toggle('armed', me); b.classList.toggle('rest', !!type && !me);
-    b.querySelector('span').textContent = (me ? 'أكّد ' : '') + WORD[b.dataset.type];
-  }
-}
-function judge(type) {
-  if (Date.now() < lockUntil) return;
-  if (armed !== type) { arm(type); return say('متأكد ' + WORD[type] + '؟ اكبسها كمان مرة', 'ask'); }
-  if (Date.now() - armedAt < 350) return; // an accidental double click is one press
-  arm(null); verdict(type);
-}
 let lockUntil = 0;
-function verdict(type) {
+function verdict(type, id = Cup.rid(6)) {
   if (Date.now() < lockUntil) return; // a double press must not fire the sound twice
   lockUntil = Date.now() + 900;
-  $('pads').classList.add('busy'); setTimeout(() => $('pads').classList.remove('busy'), 900);
-  navigator.vibrate?.(50);
   // no question on the screen: the verdict takes the whole curtain
-  push({ ...(!live.q ? BLANK : live.memo ? slide(liveQ) : {}), ans: answer(), verdict: { type, id: Cup.rid(6), at: Date.now() } });
   const q = live.q && list[at(live.qid)];
-  if (q) { q.mark = type; saveList(); paintList(); }
-  waiting = { v: live.v, name: type === 'correct' ? 'صح' : 'غلط', late: false };
+  if (q) { q.mark = type; saveList(); }
+  push({ ...(!live.q ? BLANK : live.memo ? slide(liveQ) : {}), ans: answer(), verdict: { type, id, at: Date.now() } });
+  waiting = { v: live.v, name: WORD[type], late: false };
   clearTimeout(waitT); waitT = setTimeout(() => { if (waiting) { waiting.late = true; report(); } }, 2500);
   report();
 }
@@ -424,6 +431,7 @@ function paintPeers() {
   $('pSound').className = 'peer' + (mute ? ' half' : ready ? ' up' : snd.length ? ' half' : '');
   $('pSound').textContent = mute ? 'الصوت متصل، ميوت' : ready ? 'الصوت جاهز' : snd.length ? 'الصوت فاتح بس ما كبس ابدأ' : 'الصوت مش متصل';
   const mc = online('mc').length; $('pMc').className = 'peer' + (mc ? ' up' : ''); $('pMc').textContent = mc ? 'الـ MC متصل' : 'الـ MC مش متصل';
+  const jd = online('judge').length; $('pJudge').className = 'peer' + (jd ? ' up' : ''); $('pJudge').textContent = jd ? 'الحكم متصل' : 'الحكم مش متصل';
   const st = (a) => !a.length ? 'none' : !a.some((p) => p.ready) ? 'wait' : a.some((p) => p.ready && !p.mute) ? 'on' : 'off';
   Cue.paint($('aScreen'), 'صوت الجمهور', st(scr)); Cue.paint($('aSound'), 'جهاز الصوت', st(snd));
 }
@@ -435,7 +443,16 @@ function toggleSound(role) {
   net.ask(role, mute, () => online(role).every((p) => p.mute === mute));
 }
 $('aScreen').onclick = () => toggleSound('screen'); $('aSound').onclick = () => toggleSound('sound');
-setInterval(paintPeers, 2000);
+setInterval(paintPeers, 2000); setInterval(paintClip, 500);
+// the address the second laptop types; it appears a little after the cable goes in
+let planB = false;
+async function lanInfo() {
+  const { urls = [], planb } = await fetch('/info').then((r) => r.json()).catch(() => ({}));
+  planB = !!planb; $('rekey').hidden = planB;
+  $('lanUrl').hidden = !planB || !!online('screen').length;
+  $('lanUrl').lastElementChild.textContent = urls[0] ? urls[0].replace('http://', '') + 'screen' : 'وصّل الكيبل واستنى شوي';
+}
+if (Cup.LAN) { $('lkZip').remove(); lanInfo(); setInterval(lanInfo, 3000); }
 
 /* ---------- drawing ---------- */
 let frame, pframe, pshown = '';
@@ -465,9 +482,9 @@ function paintList() {
     if ((q.sec || '') !== sec) { sec = q.sec || ''; if (sec) rows.push(el('li', 'sec', sec)); }
     const on = live.qid === q.id && (live.q || live.k);
     const li = el('li', (q.id === sel ? 'sel ' : '') + (on ? 'live' : '')), b = el('button');
-    const t = el('span', 't', q.q), a = el('span', 'a', q.k ? 'سلايد' : (q.p ? 'صورة، ' : '') + (q.a || (q.l ? 'مزاد، ' + q.l.length + ' إجابة مقبولة' : q.g === 'auction' ? 'مزاد، بدون قائمة إجابات' : 'بدون جواب')));
+    const t = el('span', 't', q.q), a = el('span', 'a', q.k === 'v' ? 'فيديو، ' + mmss(q.d) : q.k ? 'سلايد' : (q.p ? 'صورة، ' : '') + (q.a || (q.l ? 'مزاد، ' + q.l.length + ' إجابة مقبولة' : q.g === 'auction' ? 'مزاد، بدون قائمة إجابات' : 'بدون جواب')));
     t.dir = a.dir = 'auto';
-    b.append(el('span', 'n', q.k ? '▣' : short(q)), t, el('span', 'm ' + (q.mark || ''), { correct: '✓ صح', wrong: '✗ غلط', shown: 'انعرض' }[q.mark] || ''), a);
+    b.append(el('span', 'n', q.k === 'v' ? '▶' : q.k ? '▣' : short(q)), t, el('span', 'm ' + (q.mark || ''), { correct: '✓ صح', wrong: '✗ غلط', shown: 'انعرض' }[q.mark] || ''), a);
     b.onclick = () => { select(q.id); $('side').classList.remove('on'); b.blur(); };
     b.ondblclick = () => show(q.id);
     if (q.id === sel) b.setAttribute('aria-current', 'true');
@@ -480,7 +497,7 @@ function paintList() {
 }
 function select(id) {
   if (at(id) < 0) return;
-  if (armed) { arm(null); say('ما تأكدت، فما انحكم إشي'); }
+  pads.cancel('ما تأكدت، فما انحكم إشي');
   sel = id; Cup.store.set('cup_sel', id); paint(); sendPic(cur(), true);
   const s = document.querySelector('#list .sel'); if (s) { s.style.scrollMarginTop = '44px'; s.scrollIntoView({ block: 'nearest' }); }
 }
@@ -490,8 +507,8 @@ function paint() {
   paintList();
   const q = cur(), i = at(sel), card = $('card');
   $('selHead').textContent = q ? (q.k ? 'السلايد المختار' : (q.g === 'auction' ? 'المزاد: ' : 'المختار: ') + name(q)) : 'السؤال المختار';
-  $('prev').disabled = i <= 0; $('next').disabled = !q || i >= list.length - 1; $('show').disabled = !q; $('edit').disabled = !q || q.k === 't';
-  $('show').firstChild.textContent = !q || live.qid !== q.id || !(live.q || live.k) ? (q && q.k ? 'اعرض السلايد ' : 'اعرض السؤال ') : live.memo ? 'خبّي الصورة واعرض السؤال ' : 'اعرضه من جديد ';
+  $('prev').disabled = i <= 0; $('next').disabled = !q || i >= list.length - 1; $('show').disabled = !q; $('edit').disabled = !q || q.k === 't' || q.k === 'v'; card.hidden = !!q && q.k === 't' && !!pframe;
+  $('show').firstChild.textContent = !q || live.qid !== q.id || !(live.q || live.k) ? (q && q.k === 'v' ? 'شغّل الفيديو ' : q && q.k ? 'اعرض السلايد ' : 'اعرض السؤال ') : q.k === 'v' ? 'شغّله من الأول ' : live.memo ? 'خبّي الصورة واعرض السؤال ' : 'اعرضه من جديد ';
   if (!q) card.replaceChildren(el('p', 'none', 'اختار سؤال من القائمة.'));
   else {
     const t = el('div', q.m ? 'q' : 'q dup', q.q); t.dir = 'auto';
@@ -499,12 +516,14 @@ function paint() {
     if (q.m) card.prepend(el('div', 'memo', 'الصورة ' + q.m.t + ' ثواني وبتختفي لحالها، وبعدها السؤال:'));
     if (q.c) { const ol = el('ol'); ol.append(...q.c.map((c, k) => { const li = el('li', k === q.i ? 'right' : '', letter(q, k) + ') ' + c + (k === q.i ? ' ✓' : '')); li.dir = 'auto'; return li; })); card.append(ol); }
     else if (q.nm) card.append(...q.nm.map((n) => el('div', 'ans dup', n.filter(Boolean).join('، ') || 'بدون اسم')), el('div', 'none', 'لتكتب أسماء الفرق والدكاترة اكبس "عدّل"'));
+    else if (q.k === 'v') { const e = el('div', 'none'); e.id = 'vLoad'; card.append(el('div', '', 'مدته ' + mmss(q.d) + (q.lp ? '، وبيعيد لحاله' : '، وبيوقف على آخر لقطة') + '. الصوت من شاشة الجمهور')); card.append(e); paintLoaded(); }
     else if (q.l) { const ul = el('ul', 'chips'); ul.append(...q.l.map((t) => { const li = el('li', '', t); li.dir = 'auto'; return li; })); card.append(el('div', 'many', 'الإجابات المقبولة: ' + q.l.length), ul); if (q.nt) card.append(el('div', 'rule', q.nt)); }
     else if (!q.k) { const a = el('div', q.a ? 'ans' : 'none', q.a || (q.g === 'auction' ? 'سؤال مزاد بدون قائمة إجابات بالملف. بتقدر تضيفها من "عدّل".' : 'بدون جواب. اكبس "عدّل" وأضفه.')); a.dir = 'auto'; card.append(a); }
   }
   if (q && q.p) { const im = el('img', 'dup'); im.src = q.p; im.alt = 'صورة السؤال'; card.append(im); }
   previewSel();
   $('liveHead').textContent = 'على الشاشة هلأ: ' + (live.q ? (live.g === 'auction' ? 'المزاد، ' : '') + (live.tag || 'السؤال ' + live.n) : live.k ? (liveQ ? liveQ.q : 'سلايد') : live.verdict ? (live.verdict.type === 'correct' ? 'صح' : 'غلط') : 'شعار الكأس');
+  paintClip();
   $('reveal').disabled = !answer() || !!live.ans;
   const team = $('team');
   team.hidden = !(live.q && live.c);
@@ -599,7 +618,7 @@ $('openLinks').onclick = async () => {
   if (Cup.LAN) {
     const { urls } = await fetch('/info').then((r) => r.json()).catch(() => ({ urls: [] }));
     if (urls[0]) base = urls[0];
-    $('lNote').textContent = urls[0] ? 'وضع بدون إنترنت: كل الأجهزة لازم تكون على نفس الواي فاي. العنوان ' + urls[0] : 'هاد الجهاز مش موصول بواي فاي، فما في رابط للأجهزة الثانية.';
+    $('lNote').textContent = urls[0] ? 'وضع بدون إنترنت: كل الأجهزة لازم تكون على نفس الكيبل أو الواي فاي. العنوان ' + urls[0] : 'هاد الجهاز مش موصول بكيبل ولا واي فاي، فما في رابط للأجهزة الثانية.';
   }
   $('dLinks').showModal();
 };
@@ -614,13 +633,12 @@ $('rekey').onclick = () => {
 };
 
 /* ---------- buttons and keys ---------- */
-$('show').onclick = () => show(); $('reveal').onclick = reveal; $('idle').onclick = idle;
+$('show').onclick = () => show(); $('vPlay').onclick = clipToggle; $('vAgain').onclick = () => live.vid && push({ vid: clip(live.vid, 0, true) }); $('reveal').onclick = reveal; $('idle').onclick = idle;
 $('prev').onclick = () => move(-1); $('next').onclick = () => move(1);
 $('add').onclick = () => edit(); $('edit').onclick = () => cur() && edit(cur());
 $('find').oninput = paintList;
-$('unmark').onclick = () => replaceList(list.map(({ mark, ...q }) => q), 'انمسحت العلامات'); // after a rehearsal
+$('unmark').onclick = () => replaceList(list.map(({ mark, ...q }) => q), 'انمسحت العلامات') || net.publish(); // after a rehearsal
 $('openList').onclick = () => $('side').classList.add('on'); $('listClose').onclick = () => $('side').classList.remove('on');
-$('pads').onclick = (e) => { const b = e.target.closest('.pad'); if (b) judge(b.dataset.type); };
 // after a mouse click, give the keyboard back to the shortcuts
 addEventListener('click', (e) => { const a = document.activeElement; if (e.detail && a && a.matches('main button, #side button, #bar a, #bar button')) a.blur(); });
 addEventListener('keydown', (e) => {
@@ -628,13 +646,14 @@ addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target === $('find')) { const b = $('list').querySelector('button'); if (b) { b.click(); $('find').blur(); } }
     if (!(e.repeat && /^Arrow/.test(e.key)) || e.target.matches('input, textarea')) return;
   }
-  const act = { ArrowDown: () => move(1), ArrowUp: () => move(-1), Digit1: () => judge('correct'), Numpad1: () => judge('correct'), Digit2: () => judge('wrong'), Numpad2: () => judge('wrong'), Escape: () => { if (armed) { arm(null); say('التغى، ما انحكم إشي'); } }, Digit3: reveal, Numpad3: reveal, Digit0: idle, Numpad0: idle }[e.code]
+  const act = { ArrowDown: () => move(1), ArrowUp: () => move(-1), Digit3: reveal, Numpad3: reveal, Digit0: idle, Numpad0: idle }[e.code]
+    || (e.code === 'Space' && live.vid && !e.target.closest('button, a') ? clipToggle : null)
     || (e.key === 'Enter' && !e.target.closest('button, a') ? () => show() : null);
   if (act) { e.preventDefault(); act(); }
 });
 addEventListener('storage', (e) => { if (e.key === 'cup_q') { list = readJson('cup_q', list); paint(); } });
 
-paint(); paintPeers(); armMemo(); Cup.keepAwake(); loadCup();
+paint(); paintPeers(); paintPads(); armMemo(); Cup.keepAwake(); loadCup();
 </script>
 </body>
 </html>

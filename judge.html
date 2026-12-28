@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1a0000">
+<meta name="robots" content="noindex">
+<title>الحكم | ITEEE CUP IV</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="cup.css?v=7">
+<style>
+  body { height: 100dvh; overflow: hidden; direction: ltr; display: grid; grid-template: "bar bar" auto "now list" minmax(0, 1fr) "judge list" auto / minmax(0, 1fr) clamp(340px, 40vw, 620px); font-size: 16px; line-height: 1.6; }
+  body > * { direction: rtl; min-width: 0; }
+  .bar { grid-area: bar; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 18px; background: var(--panel); font-size: 15px; }
+  .bar b { font-size: 18px; font-weight: 800; }
+  .link { display: inline-flex; align-items: center; gap: 8px; color: var(--no-soft); font-weight: 700; }
+  .link::before { content: ""; width: 11px; height: 11px; border-radius: 50%; background: currentColor; }
+  .link.up { color: var(--ok-soft); }
+
+  /* what the audience sees now, with its answer */
+  #now { grid-area: now; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 18px; text-align: center; }
+  #now > :first-child { margin-top: auto; } #now > :last-child { margin-bottom: auto; }
+  #now > * { width: min(720px, 100%); flex: none; margin-inline: 0; }
+  #now .tag { width: auto; padding: 4px 22px; border-radius: 22px; border: 2px solid var(--cream); background: var(--amber); color: var(--type); font-weight: 700; }
+  #now .tag.spare { background: var(--raise); border-color: var(--amber); color: var(--cream); }
+  #now .q { font-weight: 700; font-size: clamp(20px, 2.3vw, 32px); line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+  #now .a { padding: 10px 18px 14px; border-radius: 22px; border: 4px solid var(--amber); background: var(--card); color: var(--type); }
+  #now .a small { display: block; font-size: 15px; font-weight: 600; }
+  #now .a strong { display: block; font-weight: 800; font-size: clamp(26px, 3.4vw, 48px); line-height: 1.35; color: var(--answer); white-space: pre-line; overflow-wrap: anywhere; }
+  #now .none { color: var(--dim); font-weight: 700; font-size: 21px; }
+  #now .a .chips li { background: #f3dfb0; font-weight: 700; } #now .a .chips { justify-content: center; } #now .a p { margin: 4px 0 0; font-size: 14px; font-weight: 600; white-space: pre-line; }
+
+  /* the verdict: two presses, choose then confirm */
+  #judge { grid-area: judge; padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); border-top: 3px solid var(--amber); background: #0d0000; }
+  #say { margin-bottom: 8px; text-align: center; font-weight: 700; min-height: 1.6em; color: var(--dim); } #say.ask { color: var(--amber); } #say.good { color: var(--ok-soft); } #say.bad { color: var(--no-soft); }
+  #pads { height: clamp(88px, 20vh, 180px); }
+
+  /* every question with its answer */
+  #all { grid-area: list; display: flex; flex-direction: column; min-height: 0; background: var(--panel); border-top: 1px solid var(--line); }
+  #find { margin: 12px 12px 8px; background: var(--ink); border: 1px solid var(--line); border-radius: 9px; padding: 9px 13px; min-height: 42px; font: inherit; color: var(--cream); }
+  #find::placeholder { color: #c39a80; }
+  #list { list-style: none; margin: 0; padding: 0 12px 14px; overflow-y: auto; flex: 1; min-height: 0; }
+  #list .sec { position: sticky; top: 0; z-index: 1; margin: 0 -12px; padding: 10px 18px 6px; background: var(--panel); color: var(--amber); font-weight: 700; }
+  #list .i { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto; gap: 2px 8px; padding: 10px; border-radius: 9px; border-bottom: 1px solid var(--line); }
+  #list .i.on { background: var(--raise); box-shadow: inset -4px 0 0 var(--amber); }
+  #list .n { font-weight: 800; color: var(--dim); } #list .on .n { color: var(--amber); }
+  #list .t, #list .r { text-align: right; }
+  #list .t { font-weight: 500; white-space: pre-line; overflow-wrap: anywhere; }
+  #list .m { font-weight: 800; font-size: 14px; } .m.correct { color: var(--ok-soft); } .m.wrong { color: var(--no-soft); } .m.shown { color: var(--dim); font-weight: 500; }
+  #list .r { grid-column: 2 / -1; font-weight: 700; font-size: 18px; color: var(--ok-soft); white-space: pre-line; overflow-wrap: anywhere; } #list .r.no { color: var(--dim); font-weight: 500; font-size: 15px; }
+  summary { cursor: pointer; min-height: 32px; } summary:focus-visible { outline: 3px solid var(--cream); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; padding: 0; list-style: none; font-size: 16px; } .chips li { padding: 1px 10px; border-radius: 7px; background: var(--ink); color: inherit; }
+  #list .rule { color: var(--dim); font-weight: 500; font-size: 14px; white-space: pre-line; }
+
+  @media (max-width: 900px) {
+    body { grid-template: "bar" auto "now" auto "list" minmax(0, 1fr) "judge" auto / minmax(0, 1fr); }
+    #now { max-height: 38dvh; padding: 12px; gap: 8px; }
+    #pads { height: 13vh; gap: 16px; } .pad { font-size: min(10vw, 6vh); } .pad kbd { display: none; }
+    #judge { padding-top: 6px; } #say { margin-bottom: 4px; }
+  }
+</style>
+</head>
+<body>
+<header class="bar"><b>الحكم</b><span class="link" id="link">الكنترول مش متصل</span></header>
+<section id="now" class="curtain" aria-live="polite"></section>
+<section id="judge">
+  <div id="say" role="status">كل حكم كبستين: اختار وأكّد</div>
+  <div id="pads" class="pads"></div>
+</section>
+<aside id="all" aria-label="كل الأسئلة مع أجوبتها">
+  <input type="search" id="find" placeholder="دوّر بكلمة من السؤال أو الجواب" aria-label="دوّر بالأسئلة">
+  <ul id="list"></ul>
+</aside>
+
+<script src="link.js?v=8"></script>
+<script src="pads.js?v=1"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) { e.textContent = text; e.dir = 'auto'; } return e; };
+const say = (text, cls) => { $('say').textContent = text; $('say').className = cls || ''; };
+const chips = (l) => { const ul = el('ul', 'chips'); ul.append(...l.map((t) => el('li', '', t))); return ul; };
+let side = null, card = null, drawn = '', state = null, list = [], listKey = '';
+
+/* ---------- the question on the screen ---------- */
+function paintNow() {
+  const c = card || {}, out = [];
+  if (c.q) {
+    if (c.tag) out.push(el('div', 'tag' + (c.sp ? ' spare' : ''), c.tag));
+    out.push(el('div', 'q', c.q));
+    const a = el('div', 'a');
+    if (c.l) { a.append(el('small', '', 'الإجابات المقبولة: ' + c.l.length)); if (c.nt) a.append(el('p', '', c.nt)); a.append(chips(c.l)); }
+    else a.append(el('small', '', 'الجواب'), el('strong', '', c.a || (c.g === 'auction' ? 'مزاد بدون قائمة إجابات' : 'ما إله جواب مكتوب')));
+    out.push(a);
+  } else out.push(el('div', 'none', c.title || 'ما في سؤال على الشاشة'));
+  $('now').replaceChildren(...out); $('now').scrollTop = 0;
+}
+
+/* ---------- every question ---------- */
+function paintList() {
+  const term = $('find').value.trim().toLowerCase(), rows = []; let sec;
+  for (const q of list) {
+    if (q.k || (term && ![q.q, q.a, q.tag, q.sec, ...(q.l || [])].join(' ').toLowerCase().includes(term))) continue;
+    if ((q.sec || '') !== sec) { sec = q.sec || ''; if (sec) rows.push(el('li', 'sec', sec)); }
+    const li = el('li', 'i'); li.dataset.id = q.id;
+    li.append(el('span', 'n', ((q.tag || '').match(/(?:سؤال|احتياط)\s*(\d+)/) || [])[1] || ''), el('span', 't', q.q), el('span', 'm'));
+    if (q.l) { const d = el('details', 'r'); d.append(el('summary', '', 'الإجابات المقبولة: ' + q.l.length)); if (q.nt) d.append(el('div', 'rule', q.nt)); d.append(chips(q.l)); li.append(d); }
+    else li.append(el('div', 'r' + (q.a ? '' : ' no'), q.a || (q.g === 'auction' ? 'مزاد بدون قائمة إجابات' : 'بدون جواب')));
+    rows.push(li);
+  }
+  if (!rows.length) rows.push(el('li', 'i', list.length ? 'ما في سؤال بهالكلمة' : 'بانتظار الأسئلة من الكنترول'));
+  $('list').replaceChildren(...rows); paintMarks();
+}
+let at = null;
+function paintMarks() {
+  const mk = card && card.mk || {}, id = card && card.q ? card.qid : null; let on = null;
+  for (const li of $('list').querySelectorAll('[data-id]')) {
+    const m = li.querySelector('.m'), k = mk[li.dataset.id] || '';
+    m.className = 'm ' + k; m.textContent = { correct: '✓ صح', wrong: '✗ غلط', shown: 'انعرض' }[k] || '';
+    li.classList.toggle('on', li.dataset.id === id); if (li.dataset.id === id) on = li;
+  }
+  if (id !== at) { at = id; if (on && document.activeElement !== $('find')) { on.style.scrollMarginTop = '46px'; on.scrollIntoView({ block: 'nearest' }); } }
+}
+$('find').oninput = paintList;
+
+/* ---------- verdict ---------- */
+let sent = null, sendT;
+const pads = Pads($('pads'), { say, confirm: judge }), WORD = pads.WORD;
+// control owns the screen: tell it, and say it again until the verdict is on the state
+function judge(type) {
+  if (!side) return;
+  sent = { type, qid: state ? state.qid : null, n: Cup.rid(6), v: 0 }; let n = 0;
+  say(WORD[type] + ': عم تنبعت');
+  clearInterval(sendT);
+  const go = () => {
+    if (!sent || sent.v) return clearInterval(sendT);
+    if (++n > 10) { clearInterval(sendT); say(WORD[type] + ': ما وصلت. تأكد إن صفحة الكنترول مفتوحة', 'bad'); sent = null; return; }
+    side.judge(sent.type, sent.qid, sent.n);
+  };
+  sendT = setInterval(go, 500); go();
+}
+function follow(s) {
+  if (!state || s.qid !== state.qid) pads.cancel('تغيّر السلايد، فما انحكم إشي');
+  if (sent && s.verdict && s.verdict.id === sent.n) { sent.v = s.v; say(WORD[sent.type] + ': عم توصل للشاشة'); }
+  else if (sent && !sent.v && s.qid !== sent.qid) { sent = null; say('تغيّر السلايد، فما انحكم إشي', 'bad'); }
+  state = s;
+}
+const key = Cup.getKey(false);
+if (!key) { $('now').append(el('div', 'none', 'هاي الصفحة بتفتح من رابط الحكم اللي بصفحة الكنترول. اطلبه من مسؤول الكنترول.')); $('judge').hidden = $('all').hidden = true; }
+else {
+  paintNow(); paintList();
+  side = Cup.listen('judge', key, {
+    onState: follow,
+    onCard(c) { const k = JSON.stringify(c); if ((card && c.v < card.v) || k === drawn) return; const same = card && c.qid === card.qid && c.q === card.q && c.a === card.a && JSON.stringify(c.l) === JSON.stringify(card.l) && c.title === card.title; card = c; drawn = k; if (!same) paintNow(); paintMarks(); },
+    onList(l) { const k = JSON.stringify(l); if (k === listKey) return; listKey = k; list = l; paintList(); },
+    onPeer(p) { if (sent && sent.v && p.role === 'screen' && p.v >= sent.v) { say(WORD[sent.type] + ': وصلت للشاشة', 'good'); sent = null; } },
+    onControl(on) { $('link').classList.toggle('up', on); $('link').textContent = on ? 'الكنترول متصل' : 'الكنترول مش متصل'; },
+  });
+  Cup.keepAwake(); addEventListener('click', () => Cup.keepAwake());
+}
+</script>
+</body>
+</html>

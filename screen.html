@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>شاشة الجمهور | ITEEE CUP IV</title>
 <link rel="icon" href="logo.svg">
-<link rel="stylesheet" href="cup.css?v=6">
+<link rel="stylesheet" href="cup.css?v=7">
 <style>
   /* The stage is a 1920x1080 slide scaled to the window, so every number below is a position in the slide deck. */
   body { overflow: hidden; background: #120000; user-select: none; -webkit-user-select: none; }
@@ -14,6 +14,8 @@
   #stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; margin: -540px 0 0 -960px; transform: scale(var(--k, 1)); overflow: hidden; background: #1a0000; font-variant-numeric: normal; font-family: "Codec Pro", Slide, Dubai, "Segoe UI", Tahoma, sans-serif; font-weight: 550; }
   #bg img { position: absolute; inset: 0; width: 1920px; height: 1080px; visibility: hidden; }
   #bg img.on { visibility: visible; }
+
+  #vid { position: absolute; inset: 0; width: 1920px; height: 1080px; object-fit: contain; background: #000; }
 
   /* verdict: the curtain itself turns green or red (ok-*.webp, no-*.webp); this is only the flash on top */
   #tint { position: absolute; inset: 0; opacity: 0; background: #fff; }
@@ -68,6 +70,7 @@
 <body>
 <main id="stage">
   <div id="bg"></div>
+  <video id="vid" playsinline preload="auto" hidden></video>
   <div id="tint"></div>
   <div id="q-layer" hidden>
     <div id="card"></div>
@@ -83,7 +86,7 @@
 </main>
 <div class="note" id="note" hidden></div>
 
-<script src="link.js?v=6"></script>
+<script src="link.js?v=8"></script>
 <script src="cue.js?v=5"></script>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -114,7 +117,9 @@ function setPlate(name) {
   if (im.complete) swap(); else im.addEventListener('load', swap, { once: true });
 }
 ['t-cup', 'bg-buzzer', 'ok-buzzer', 'no-buzzer'].forEach(plate);
-const PLATES = ['vs-buzzer-1', 'vs-buzzer-2', 'vs-buzzer-3', 'ok-plain', 'no-plain', 'vs-auction-1', 'vs-auction-2', 'bg-auction', 'ok-auction', 'no-auction'];
+const PLATES = ['t-black', 't-stages', 't-draw', 't-shadi', 't-mousa', 't-loai', 't-stage1', 't-buzzer', 'vs-buzzer-1', 'vs-buzzer-2', 'vs-buzzer-3', 'ok-plain', 'no-plain', 'vs-auction-1', 'vs-auction-2', 'bg-auction', 'ok-auction', 'no-auction',
+  't-break', 't-stage2', 't-kahoot', 't-final1', 'vs-marathon', 't-final2', 't-letters', 'vs-letters', 't-closing', 't-winner', 't-first', 't-honor', 't-second', 't-third', 't-thanks'];
+const VIDEOS = ['flag', 'buzzer', 'auction', 'marathon'];
 
 /* ---------- text ---------- */
 // Put text in the box at the deck's size and shrink it until it fits, so a long question is never cut off.
@@ -132,10 +137,11 @@ const restart = (e, cls) => { e.classList.remove(cls); void e.offsetWidth; e.cla
 const pics = new Map(); // id -> data url; the state only carries the id
 let last = {}, shownVerdict = null, state = null, side = null;
 
-function render(s, fresh) {
+function render(s, fresh, skew = 0) {
   state = s;
   const v = s.verdict, isQ = !!s.q && (!s.k || s.k === 'q'), changed = s.qid !== last.qid || !!s.memo !== !!last.memo || (isQ && !last.q);
-  setPlate(v ? (v.type === 'correct' ? 'ok-' : 'no-') + (isQ ? s.g || 'buzzer' : 'plain') : isQ ? 'bg-' + (s.g || 'buzzer') : s.bg || 't-cup');
+  setPlate(v ? (v.type === 'correct' ? 'ok-' : 'no-') + (isQ ? s.g || 'buzzer' : 'plain') : isQ ? 'bg-' + (s.g || 'buzzer') : s.vid ? 't-black' : s.bg || 't-cup');
+  drawVideo(s, skew);
   stage.classList.toggle('correct', !!v && v.type === 'correct');
   stage.classList.toggle('wrong', !!v && v.type === 'wrong');
   stage.classList.toggle('open', !!s.ans);
@@ -159,6 +165,33 @@ function render(s, fresh) {
   if (!v) stage.classList.remove('hit');
   shownVerdict = id; last = s;
 }
+
+/* ---------- video ---------- */
+// The state says: this file, from this second, playing or paused, since this moment. n changes with every press in control.
+const vid = $('vid'), files = new Map(); // name -> the whole file, kept here so the hall's internet does not matter
+let me = null, clip = null, blocked = false; // blocked: no press on this page yet, so it plays without sound
+const quiet = () => { vid.muted = PREVIEW || blocked || !!(me && me.muted); };
+function drawVideo(s, skew) {
+  const x = s.vid;
+  if (!x) { if (clip) { clip = null; vid.pause(); vid.hidden = true; vid.removeAttribute('src'); vid.load(); } return; }
+  if (clip && clip.n === x.n) return;
+  const same = !!clip && clip.src === x.src; clip = x;
+  const late = x.on ? (Date.now() + skew - x.at) / 1000 : 0; // opened or reloaded in the middle: join where it is now
+  let pos = x.t + (late > 2.5 ? late : 0);
+  pos = x.lp ? pos % x.d : Math.min(pos, x.d - .05);
+  if (!same) { vid.hidden = true; vid.src = files.get(x.src) || 'video/' + x.src + '.mp4'; }
+  vid.loop = !!x.lp;
+  const go = () => {
+    if (clip !== x) return;
+    if (!same || x.t === 0 || Math.abs(vid.currentTime - pos) > 1.5) vid.currentTime = pos;
+    if (!x.on) return vid.pause();
+    blocked = false; quiet();
+    vid.play().catch((e) => { if (clip !== x || e.name !== 'NotAllowedError') return; blocked = true; quiet(); vid.play().catch(() => {}); });
+  };
+  if (vid.readyState) go(); else vid.addEventListener('loadedmetadata', go, { once: true });
+}
+vid.onloadeddata = () => { if (clip) vid.hidden = false; };
+vid.onerror = () => { if (clip && state) { vid.hidden = true; setPlate(state.bg); } }; // no file: at least its picture
 
 function drawQuestion(s, changed) {
   const ans = s.ans && s.ans.text && !s.c, open = !!ans, pic = $('pic'), src = pics.get(s.p), z = s.sz || [], big = (s.ar === false || s.q.length < 200) ? 100 : 80;
@@ -238,10 +271,10 @@ if (PREVIEW) {
     $('note').textContent = 'افتح شاشة الجمهور من الرابط اللي بصفحة الكنترول';
   } else {
     // the audience hears it from here; control and the sound page can turn it on and off
-    const me = Cue('cup_mute_screen'); let heard = null;
-    side = Cup.listen('screen', key, { extra: () => ({ ready: me.ready, mute: me.muted }), onSet: (m) => me.mute(m), onCue: (type) => me.play(type), onState(s, fresh) {
+    me = Cue('cup_mute_screen'); let heard = null;
+    side = Cup.listen('screen', key, { extra: () => ({ ready: me.ready, mute: me.muted, vids: [...files.keys()] }), onSet: (m) => { me.mute(m); quiet(); }, onCue: (type) => me.play(type), onState(s, fresh, skew) {
       const v = s.verdict; if (v && fresh && v.id !== heard) me.play(v.type); // sound first, drawing after
-      heard = v ? v.id : null; render(s, fresh);
+      heard = v ? v.id : null; render(s, fresh, skew);
     }, onPic(id, p) {
       if (!/^data:image\//.test(p)) return;
       if (pics.size > 60) pics.delete(pics.keys().next().value);
@@ -256,11 +289,19 @@ if (PREVIEW) {
       clearTimeout(t); t = setTimeout(() => document.body.classList.add('still'), 3000);
     };
     addEventListener('mousemove', mouse); mouse(); // nothing is ever written over the slide; a click still fills the screen
-    addEventListener('click', () => { document.documentElement.requestFullscreen?.().catch(() => {}); Cup.keepAwake(); });
+    addEventListener('click', () => { if (blocked) { blocked = false; quiet(); vid.play().catch(() => { blocked = true; quiet(); vid.play().catch(() => {}); }); }
+      document.documentElement.requestFullscreen?.().catch(() => {}); Cup.keepAwake(); });
     Cup.keepAwake();
   }
-  // fetch every slide background now, so nothing loads in front of the audience
-  addEventListener('load', () => setTimeout(() => PLATES.forEach(plate), 800));
+  // fetch every slide and then every video now, one after the other, so nothing loads in front of the audience
+  const warm = async () => {
+    for (const n of PLATES) await new Promise((r) => { const im = plate(n); if (im.complete) r(); else { im.addEventListener('load', r, { once: true }); im.addEventListener('error', r, { once: true }); } });
+    for (const n of VIDEOS) for (let i = 0; i < 40 && !files.has(n); i++) {
+      try { const r = await fetch('video/' + n + '.mp4'); if (!r.ok) throw 0; files.set(n, URL.createObjectURL(await r.blob())); if (side) side.pong(); }
+      catch { await new Promise((r) => setTimeout(r, 3000)); }
+    }
+  };
+  addEventListener('load', () => setTimeout(warm, 800));
 }
 </script>
 </body>

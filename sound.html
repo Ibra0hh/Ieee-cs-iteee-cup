@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <title>الصوت | ITEEE CUP IV</title>
 <link rel="icon" href="logo.svg">
-<link rel="stylesheet" href="cup.css?v=6">
+<link rel="stylesheet" href="cup.css?v=7">
 <style>
   body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
   .bar, .foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px; background: var(--panel); font-size: 15px; }
@@ -54,7 +54,7 @@
   <p id="gateNote">اكبسها مرة وحدة عشان المتصفح يسمح بالصوت. خلّي هاي الصفحة مفتوحة قدامك طول المسابقة.</p>
 </div>
 
-<script src="link.js?v=6"></script>
+<script src="link.js?v=8"></script>
 <script src="cue.js?v=5"></script>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -82,7 +82,7 @@ function paint() {
   const c = $('cue'), v = state && state.verdict;
   if (v) { c.className = v.type; c.innerHTML = ICON[v.type] + '<strong></strong>'; c.lastChild.textContent = v.type === 'correct' ? 'صح' : 'غلط'; return; }
   c.className = state && state.q ? 'ready' : 'wait'; c.innerHTML = '<p></p>';
-  c.firstChild.textContent = state && state.q ? 'استعد' : 'ما في سؤال على الشاشة';
+  c.firstChild.textContent = state && state.q ? 'استعد' : state && state.vid ? 'فيديو على الشاشة، وصوته طالع منها' : 'ما في سؤال على الشاشة';
   if (state && state.q) { const p = document.createElement('small'); p.textContent = state.tag || 'السؤال ' + state.n; c.prepend(p); }
 }
 function cue(type) { const c = $('cue'); c.classList.remove('hit'); void c.offsetWidth; c.classList.add('hit'); me.play(type); if (side) side.cue('screen', type); navigator.vibrate?.(120); }
