@@ -2,410 +2,589 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#000000">
-<title>VAR · Sound</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1a0000">
+<meta name="robots" content="noindex">
+<title>الكنترول | ITEEE CUP IV</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="cup.css?v=4">
 <style>
-  :root {
-    --bg: #000; --panel: #0d0d0d; --line: #232323; --text: #f2f2f2; --dim: #8a8a8a;
-    --ok: #12c25a; --ok-deep: #06371b; --no: #ef3340; --no-deep: #45090e;
-  }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { height: 100%; margin: 0; }
-  body {
-    background: var(--bg); color: var(--text);
-    font-family: "Segoe UI", Tahoma, "Noto Sans Arabic", system-ui, sans-serif;
-    overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: manipulation;
-  }
-  .screen { display: none; height: 100dvh; flex-direction: column; }
-  .screen.on { display: flex; }
-  button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+  body { height: 100dvh; overflow: hidden; display: grid; grid-template: "bar bar" auto "main list" minmax(0, 1fr) / minmax(0, 1fr) clamp(300px, 27vw, 420px); direction: ltr; font-size: 16px; line-height: 1.6; }
+  body > * { direction: rtl; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 6px 16px; border-radius: 9px; background: var(--raise); color: var(--cream); font-weight: 700; font-size: 15px; text-decoration: none; white-space: nowrap; }
+  .btn:hover { background: #6e1f14; }
+  .btn:disabled { opacity: .4; cursor: default; }
+  .btn.go { background: var(--amber); color: #3d0404; }
+  .btn.go:hover { background: #ffb43c; }
+  .btn.danger { color: var(--no-soft); }
+  kbd { font: inherit; font-size: .8em; font-weight: 700; padding: 0 7px; border-radius: 5px; background: rgba(0, 0, 0, .28); }
+  .btn.go kbd { background: rgba(61, 4, 4, .16); }
 
   /* top bar */
-  .bar {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--dim);
-  }
-  .bar b { color: var(--text); font-weight: 600; letter-spacing: .04em; }
-  .pill { display: inline-flex; align-items: center; gap: 8px; }
-  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--no); flex: none; }
-  .dot.up { background: var(--ok); }
-  .ghost { background: none; color: var(--dim); padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+  #bar { grid-area: bar; display: flex; align-items: center; gap: 10px 22px; padding: 9px 18px; background: var(--panel); }
+  #bar .logo { width: 30px; }
+  #bar b { font-weight: 800; font-size: 18px; }
+  .peer { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; color: var(--no-soft); }
+  .peer::before { content: ""; width: 11px; height: 11px; border-radius: 50%; background: currentColor; flex: none; }
+  .peer.up { color: var(--ok-soft); } .peer.half { color: var(--amber); }
+  #bar .end { margin-inline-start: auto; display: flex; gap: 8px; }
+  #openList { display: none; }
 
-  /* role picker */
-  #pick { align-items: center; justify-content: center; gap: 14px; padding: 24px; overflow-y: auto; }
-  #pick h1 { font-size: 20px; font-weight: 600; margin: 0 0 8px; color: var(--dim); }
-  .card {
-    width: min(440px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
-    overflow: hidden;
-  }
-  .card a {
-    display: block; padding: 24px 20px; text-align: center; text-decoration: none;
-    color: var(--text); font-size: 26px; font-weight: 700;
-  }
-  .card a small { display: block; font-size: 14px; font-weight: 400; color: var(--dim); margin-top: 6px; }
-  .card button {
-    display: block; width: 100%; padding: 12px; background: none; border-top: 1px solid var(--line);
-    color: var(--dim); font-size: 14px;
-  }
-  .card button.done { color: var(--ok); }
-  #pick p { color: var(--dim); font-size: 13px; margin: 6px 0 0; text-align: center; max-width: 440px; line-height: 1.7; }
+  /* question list */
+  #side { grid-area: list; display: flex; flex-direction: column; min-height: 0; background: var(--panel); border-top: 1px solid var(--line); }
+  .tools { display: flex; gap: 8px; padding: 12px 12px 8px; flex-wrap: wrap; }
+  .tools input { flex: 1 1 100%; }
+  .tools .btn { flex: 1; }
+  input[type=text], input[type=search], input[type=number], textarea { background: var(--ink); border: 1px solid var(--line); border-radius: 9px; padding: 9px 13px; min-height: 42px; width: 100%; }
+  input::placeholder, textarea::placeholder { color: #c39a80; }
+  #list { list-style: none; margin: 0; padding: 0 8px 12px; overflow-y: auto; flex: 1; min-height: 0; }
+  #list .sec { position: sticky; top: 0; z-index: 1; margin: 0 -8px; padding: 10px 18px 6px; background: var(--panel); color: var(--amber); font-weight: 700; font-size: 15px; }
+  #list button { width: 100%; display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto; gap: 2px 8px; align-items: baseline; text-align: start; padding: 9px 10px; border-radius: 9px; background: none; }
+  #list button:hover { background: var(--raise); }
+  #list .n { font-weight: 800; color: var(--dim); }
+  #list .t { font-weight: 500; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  #list .a { grid-column: 2; font-size: 14px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #list .m { font-weight: 800; font-size: 14px; }
+  #list .m.correct { color: var(--ok-soft); } #list .m.wrong { color: var(--no-soft); } #list .m.shown { color: var(--dim); font-weight: 500; }
+  #list .sel button { background: var(--raise); box-shadow: inset -4px 0 0 var(--amber); }
+  #list .live .n { color: var(--amber); }
+  #empty { padding: 24px 20px; display: grid; gap: 12px; }
+  #empty p { margin: 0; color: var(--dim); }
 
-  /* VAR */
-  .pads { flex: 1; display: grid; grid-template-rows: 1fr 1fr; gap: 12px; padding: 12px; min-height: 0; }
-  @media (orientation: landscape) { .pads { grid-template-rows: none; grid-template-columns: 1fr 1fr; } }
-  .pad {
-    border-radius: 22px; font-size: clamp(44px, 13vw, 110px); font-weight: 800;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-    transition: transform .08s, filter .15s;
-  }
-  .pad span { font-size: .38em; font-weight: 600; opacity: .85; }
-  .pad.ok { background: var(--ok); color: #00210d; }
-  .pad.no { background: var(--no); color: #fff; }
-  .pad:active { transform: scale(.97); }
-  .pads.busy .pad { filter: grayscale(.7) brightness(.45); pointer-events: none; }
-  .status {
-    padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line);
-    text-align: center; font-size: 17px; min-height: 54px; color: var(--dim);
-  }
-  .status.good { color: var(--ok); } .status.bad { color: var(--no); }
+  /* selected question -> what is on the screen -> verdict */
+  main { grid-area: main; min-height: 0; display: grid; grid-template: "live pick" minmax(0, 1fr) "pads pads" minmax(130px, 26vh) "say say" auto / minmax(0, 1.12fr) minmax(0, 1fr); gap: 14px; padding: 14px 16px 10px; direction: ltr; }
+  main > * { direction: rtl; min-width: 0; }
+  h2 { margin: 0; font-size: 16px; font-weight: 700; color: var(--dim); }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 42px; }
+  .head div { display: flex; gap: 6px; }
+  #pick { grid-area: pick; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  #card { flex: 1; min-height: 0; overflow-y: auto; background: var(--panel); border-radius: 12px; padding: 16px 18px; }
+  #card img { display: block; max-width: 100%; max-height: 26vh; margin-top: 12px; border-radius: 8px; background: var(--card); }
+  #card .q { font-size: 21px; font-weight: 700; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+  #card .ans { margin-top: 12px; font-size: 18px; font-weight: 700; color: var(--ok-soft); white-space: pre-line; overflow-wrap: anywhere; }
+  #card ol { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 17px; }
+  #card li.right { color: var(--ok-soft); font-weight: 700; }
+  #card .none { color: var(--dim); } #card .memo { margin-bottom: 10px; color: var(--amber); font-weight: 700; }
+  #show { min-height: 58px; font-size: 19px; font-weight: 800; }
+  #live { grid-area: live; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  #frame { flex: 1; min-height: 0; display: grid; place-items: center; container-type: size; }
+  #frame iframe { border: 0; border-radius: 10px; background: #000; width: min(100cqw, 177.78cqh); aspect-ratio: 16 / 9; pointer-events: none; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .row .btn { flex: 1; }
+  #team { font-size: 15px; }
+  #team .btn { flex: 0 1 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; display: inline-block; }
+  #team .btn[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--amber); }
 
-  /* Sound */
-  #stage {
-    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 2vh; text-align: center; transition: background .12s; min-height: 0;
-  }
-  #stage .mark { font-size: clamp(120px, 38vh, 420px); line-height: 1; font-weight: 800; }
-  #stage .word { font-size: clamp(40px, 12vh, 150px); font-weight: 800; }
-  #stage.idle .mark { font-size: clamp(60px, 14vh, 140px); color: #2a2a2a; }
-  #stage.idle .word { font-size: clamp(20px, 4vh, 34px); font-weight: 500; color: var(--dim); }
-  #stage.correct { background: var(--ok); color: #00210d; }
-  #stage.wrong { background: var(--no); color: #fff; }
-  #stage.flash { animation: flash .45s steps(1) 2; }
-  @keyframes flash { 50% { filter: brightness(1.9); } }
-  .foot {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-    padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line);
-    font-size: 14px; color: var(--dim);
-  }
-  #log { display: flex; gap: 6px; direction: ltr; overflow: hidden; }
-  #log i { font-style: normal; padding: 3px 8px; border-radius: 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
-  #log i.correct { background: var(--ok-deep); color: var(--ok); }
-  #log i.wrong { background: var(--no-deep); color: #ff7b84; }
-  label.tog { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
-  label.tog input { width: 18px; height: 18px; accent-color: var(--ok); }
+  #pads { grid-area: pads; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .pad { border-radius: 16px; color: #fff; font-weight: 800; font-size: clamp(34px, 6.5vh, 64px); line-height: 1.2; display: flex; align-items: center; justify-content: center; gap: .35em; transition: transform .08s, filter .15s; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  .pad svg { width: .95em; height: .95em; }
+  .pad kbd { font-size: .36em; padding: 2px 10px; }
+  .pad.ok { background: var(--ok); } .pad.no { background: var(--no); }
+  .pad:hover { filter: brightness(1.12); }
+  .pad:active { transform: scale(.98); }
+  .busy .pad { filter: saturate(.35) brightness(.6); }
+  #say { grid-area: say; text-align: center; font-weight: 700; min-height: 1.7em; color: var(--dim); }
+  #say.good { color: var(--ok-soft); } #say.bad { color: var(--no-soft); }
 
-  #gate {
-    position: fixed; inset: 0; background: rgba(0,0,0,.94); display: none;
-    align-items: center; justify-content: center; flex-direction: column; gap: 14px; z-index: 5; padding: 24px; text-align: center;
+  dialog { width: min(680px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; border: 0; border-radius: 16px; background: var(--panel); color: var(--cream); padding: 22px 24px; }
+  dialog::backdrop { background: rgba(0, 0, 0, .7); }
+  dialog h3 { margin: 0 0 14px; font-size: 21px; font-weight: 800; }
+  dialog p { margin: 0 0 12px; color: var(--dim); font-size: 15px; line-height: 1.8; }
+  dialog p b { color: var(--cream); font-weight: 700; }
+  .field { display: grid; gap: 6px; margin-bottom: 14px; font-weight: 700; font-size: 15px; }
+  .field input, .field textarea { font-weight: 500; font-size: 17px; line-height: 1.6; }
+  textarea { resize: vertical; }
+  .choice { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; margin-bottom: 8px; }
+  .choice input[type=radio] { width: 24px; height: 24px; accent-color: var(--ok); margin: 0; }
+  .check { display: flex; align-items: center; gap: 10px; min-height: 42px; font-weight: 700; font-size: 15px; } .check input { width: 22px; height: 22px; accent-color: var(--amber); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+  #ePic { display: block; max-height: 150px; max-width: 100%; border-radius: 8px; background: var(--card); }
+  .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+  .acts .push { margin-inline-start: auto; }
+  .lk { display: flex; align-items: center; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+  .lk span { flex: 1 1 210px; font-weight: 700; } .lk small { display: block; font-weight: 400; color: var(--dim); font-size: 14px; }
+  #toast { position: fixed; z-index: 20; right: 12px; bottom: 12px; max-width: calc(clamp(300px, 27vw, 420px) - 24px); display: flex; align-items: center; gap: 14px; padding: 10px 18px; border-radius: 10px; background: var(--cream); color: #3d0404; font-weight: 700; }
+  #toast button { background: none; color: #8a4b00; font-weight: 800; text-decoration: underline; padding: 6px; }
+  #listClose { display: none; }
+
+  @media (max-height: 700px) and (min-width: 901px) { main { gap: 10px; padding-top: 8px; grid-template-rows: minmax(0, 1fr) minmax(96px, 21vh) auto; } }
+
+  /* phone or small tablet: one column, verdict under the thumb, list slides over */
+  @media (max-width: 900px) {
+    body { grid-template: "bar" auto "main" minmax(0, 1fr) / minmax(0, 1fr); }
+    #bar { flex-wrap: wrap; padding: 8px 12px; gap: 6px 14px; } #bar b, #bar .logo { display: none; }
+    .peer { font-size: 14px; }
+    #openList { display: inline-flex; } #bar .end { margin-inline-start: 0; flex: 1 1 100%; order: -1; } #bar .end .btn { flex: 1; }
+    #side { position: fixed; inset: 0; z-index: 10; display: none; } #side.on { display: flex; } #listClose { display: inline-flex; }
+    main { grid-template: "pick" minmax(0, 1fr) "live" auto "pads" minmax(120px, 24vh) "say" auto / minmax(0, 1fr); gap: 10px; padding: 10px 12px; }
+    #frame, #live .head { display: none; }
+    #card .q { font-size: 19px; }
+    kbd { display: none; }
+    .pad { font-size: min(11vw, 7vh); padding: 0 8px; }
+    #team { font-size: 14px; } #team .btn { padding: 4px 11px; font-size: 14px; }
+    #toast { top: 12px; bottom: auto; left: 12px; max-width: none; justify-content: space-between; }
   }
-  #gate.on { display: flex; }
-  #gate button { background: var(--text); color: #000; font-size: 24px; font-weight: 700; padding: 20px 44px; border-radius: 14px; }
-  #gate p { color: var(--dim); margin: 0; font-size: 15px; }
 </style>
 </head>
 <body>
+<header id="bar">
+  <span class="logo" aria-hidden="true"></span><b>الكنترول</b>
+  <span class="peer" id="pScreen">الشاشة مش متصلة</span>
+  <span class="peer" id="pSound">الصوت مش متصل</span>
+  <div class="end">
+    <button class="btn" id="openList">الأسئلة</button>
+    <button class="btn" id="openLinks">الروابط</button>
+    <a class="btn go" id="openScreen" href="screen.html" target="cup-screen">افتح شاشة الجمهور</a>
+  </div>
+</header>
 
-<!-- Role picker -->
-<section class="screen" id="pick">
-  <h1>اختر الطرف</h1>
-  <div class="card">
-    <a id="aVar" href="#">الـ VAR<small>يكبس صح أو غلط</small></a>
-    <button data-copy="aVar">انسخ رابط الـ VAR</button>
-  </div>
-  <div class="card">
-    <a id="aSound" href="#">مسؤول الصوت<small>تطلعله الإشارة</small></a>
-    <button data-copy="aSound">انسخ رابط مسؤول الصوت</button>
-  </div>
-  <p id="pickNote"></p>
-</section>
+<main>
+  <section id="pick">
+    <div class="head"><h2 id="selHead">السؤال المختار</h2><div><button class="btn" id="prev">السابق</button><button class="btn" id="next">التالي</button><button class="btn" id="edit">عدّل</button></div></div>
+    <div id="card"></div>
+    <button class="btn go" id="show">اعرض السؤال <kbd>Enter</kbd></button>
+  </section>
 
-<!-- VAR -->
-<section class="screen" id="var">
-  <div class="bar">
-    <b>VAR</b>
-    <span class="pill"><span class="dot" id="vDot"></span><span id="vConn">جاري الاتصال…</span></span>
-  </div>
-  <div class="pads" id="pads">
-    <button class="pad ok" data-type="correct">✓<span>صح</span></button>
-    <button class="pad no" data-type="wrong">✗<span>غلط</span></button>
-  </div>
-  <div class="status" id="vStatus">اكبس صح أو غلط</div>
-</section>
+  <section id="live">
+    <div class="head"><h2 id="liveHead">على الشاشة هلأ</h2></div>
+    <div id="frame"></div>
+    <div class="row" id="team" hidden></div>
+    <div class="row"><button class="btn" id="reveal">اكشف الجواب بس <kbd>3</kbd></button><button class="btn" id="idle">شاشة الكأس <kbd>0</kbd></button></div>
+  </section>
 
-<!-- Sound operator -->
-<section class="screen" id="sound">
-  <div class="bar">
-    <b>SOUND</b>
-    <span class="pill"><span class="dot" id="sDot"></span><span id="sConn">جاري الاتصال…</span></span>
+  <div id="pads">
+    <button class="pad ok" data-type="correct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="square" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6.5"/></svg>صح <kbd>1</kbd></button>
+    <button class="pad no" data-type="wrong"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="square" aria-hidden="true"><path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/></svg>غلط <kbd>2</kbd></button>
   </div>
-  <div id="stage" class="idle">
-    <div class="mark" id="mark">●</div>
-    <div class="word" id="word">بانتظار الـ VAR</div>
-  </div>
-  <div class="foot">
-    <label class="tog"><input type="checkbox" id="auto" checked> تشغيل الصوت تلقائياً</label>
-    <div id="log"></div>
-    <span>
-      <button class="ghost" data-test="correct">جرّب صح</button>
-      <button class="ghost" data-test="wrong">جرّب غلط</button>
-    </span>
-  </div>
-  <div id="gate" class="on">
-    <button id="go">ابدأ</button>
-    <p>كبسة وحدة عشان المتصفح يسمح بالصوت وتضل الشاشة شغّالة</p>
-  </div>
-</section>
+  <div id="say" role="status"></div>
+</main>
 
+<aside id="side" aria-label="الأسئلة">
+  <div class="tools">
+    <input type="search" id="find" placeholder="دوّر برقم السؤال أو كلمة منه" aria-label="دوّر بالأسئلة">
+    <button class="btn" id="add">سؤال جديد</button><button class="btn" id="bulk">الملف واللصق</button><button class="btn" id="listClose">سكّر</button>
+  </div>
+  <ul id="list"></ul>
+  <div id="empty" hidden><p>لسا ما في أسئلة على هاد المتصفح. افتح ملف أسئلة الكأس، أو الصقهم من Word أو Excel.</p>
+    <button class="btn go" id="emptyOpen">افتح ملف الأسئلة</button><button class="btn" id="emptyBulk">الصق أسئلة</button><button class="btn" id="demo">جرّب بـ 5 أسئلة تجريبية</button></div>
+</aside>
+
+<dialog id="dEdit"><form method="dialog">
+  <h3 id="eTitle"></h3>
+  <div id="eVs" hidden><p>الأسماء بتطلع على الشاشة زي ما بتكتبها هون. اليمين أول.</p><div class="two">
+    <label class="field">الفريق اليمين<input type="text" id="v00" dir="auto"></label><label class="field">الدكتور<input type="text" id="v01" dir="auto"></label>
+    <label class="field">الفريق اليسار<input type="text" id="v10" dir="auto"></label><label class="field">الدكتور<input type="text" id="v11" dir="auto"></label></div></div>
+  <div id="eQs">
+  <label class="field" id="eMemo">اللي بينكتب مع الصورة أول 10 ثواني<input type="text" id="eM" dir="auto"></label>
+  <label class="field">السؤال<textarea id="eQ" rows="3" dir="auto"></textarea></label>
+  <div class="field" id="eMode"><div class="row"><button type="button" class="btn" data-m="a">جواب مكتوب</button><button type="button" class="btn" data-m="c">خيارات</button></div></div>
+  <label class="field" id="eAnsBox">الجواب<textarea id="eA" rows="2" dir="auto"></textarea></label>
+  <div id="eChoices" hidden><p>علّم على الخيار الصح. الخيار الفاضي ما بيطلع.</p><div id="eRows"></div></div>
+  <div class="two"><label class="field">الشريط البرتقالي فوق السؤال<input type="text" id="eTag" dir="auto" placeholder="الجولة 1 • سؤال 3"></label><label class="check"><input type="checkbox" id="eSp"> سؤال احتياط (الشريط غامق)</label></div>
+  <div class="field"><img id="ePic" alt="صورة السؤال"><div class="row"><button type="button" class="btn" id="ePick">حط صورة</button><button type="button" class="btn" id="eNoPic">شيل الصورة</button><input type="file" id="eFile" accept="image/*" hidden></div></div>
+  <div class="row" id="eMove"><button type="button" class="btn" data-d="-1">قدّمه بالقائمة</button><button type="button" class="btn" data-d="1">أخّره بالقائمة</button></div>
+  </div>
+  <p id="eErr" role="alert" style="color:var(--no-soft)" hidden></p>
+  <div class="acts"><button type="button" class="btn go" id="eSave">احفظ</button><button class="btn" value="x">إلغاء</button><button type="button" class="btn danger push" id="eDel">احذف السؤال</button></div>
+</form></dialog>
+
+<dialog id="dBulk"><form method="dialog">
+  <h3>ملف الأسئلة</h3>
+  <p>الأسئلة محفوظة على هاد المتصفح بس. نزّل نسخة بعد أي تعديل، وافتحها على أي جهاز ثاني.</p>
+  <div class="row"><button type="button" class="btn go" id="open">افتح ملف أسئلة</button><button type="button" class="btn" id="save">نزّل نسخة</button><button type="button" class="btn" id="unmark">امسح علامات صح وغلط</button><input type="file" id="file" accept=".json" hidden></div>
+  <h3 style="margin-top:22px">أو الصق أسئلة</h3>
+  <p>كل سؤال بسطر: <b>السؤال | الجواب</b>. للخيارات: <b>السؤال | الجواب الصح | خيار | خيار</b>. وبينفع تنسخ الأعمدة من Excel زي ما هي، أو سطر <b>س:</b> وتحته سطر <b>ج:</b>.</p>
+  <textarea id="bText" rows="9" dir="auto" spellcheck="false" aria-label="الأسئلة"></textarea>
+  <p id="bInfo" role="status" style="margin-top:10px"></p>
+  <div class="acts"><button type="button" class="btn go" id="bAdd" disabled>أضفهم للقائمة</button><button type="button" class="btn" id="bReplace" disabled>استبدل القائمة فيهم</button><button class="btn" value="x">إلغاء</button></div>
+</form></dialog>
+
+<dialog id="dLinks"><form method="dialog">
+  <h3>الروابط</h3>
+  <p id="lNote"></p>
+  <div class="lk"><span>شاشة الجمهور<small>إذا كانت على جهاز ثاني</small></span><button type="button" class="btn" data-copy="screen">انسخ الرابط</button></div>
+  <div class="lk"><span>الصوت<small>للشخص اللي ماسك السماعات</small></span><button type="button" class="btn" data-copy="sound">انسخ الرابط</button></div>
+  <div class="lk"><span>كنترول ثاني<small>اللي معه هالرابط بيتحكم بالشاشة. الأسئلة ما بتنتقل معه</small></span><button type="button" class="btn" data-copy="var">انسخ الرابط</button></div>
+  <div class="acts"><button class="btn go" value="x">تمام</button><button type="button" class="btn danger push" id="rekey">وقّف الروابط القديمة</button></div>
+</form></dialog>
+
+<div id="toast" role="status" hidden><span></span><button hidden>تراجع</button></div>
+
+<script src="link.js?v=4"></script>
+<script src="parse.js?v=4"></script>
 <script>
 const $ = (id) => document.getElementById(id);
-const qs = new URLSearchParams(location.search);
-const role = /\/var(\.html)?$/.test(location.pathname) ? 'var' : /\/sound(\.html)?$/.test(location.pathname) ? 'sound'
-  : ['var', 'sound'].includes(qs.get('r')) ? qs.get('r') : null;
-const other = role === 'var' ? 'sound' : 'var';
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const AR = /[\u0600-\u06FF]/;
+const letter = (q, i) => (AR.test(q.q) ? 'أبجدهو' : 'ABCDEF')[i];
+const readJson = (k, d) => { try { return JSON.parse(Cup.store.get(k)) ?? d; } catch { return d; } };
 
-// Two ways to carry the signal:
-//  - LOCAL: the page is served by server.js on the same Wi-Fi (works with no internet)
-//  - ONLINE: static hosting (GitHub Pages) -> relay through public MQTT brokers, paired by a room code in the link
-const ONLINE = !!qs.get('room') || /github\.io$/.test(location.hostname) || location.protocol === 'file:';
-// one fixed room so each side has one simple link; ?room=xxx overrides it for a second parallel setup
-let room = (qs.get('room') || 'cup4k7r2m9xq').replace(/[^a-z0-9]/gi, '').slice(0, 24);
-const BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
+/* ---------- data: questions stay in this browser only; the repo and the brokers never see an answer early ---------- */
+const size = (x) => (x > 15 && x < 200 ? +x : null), rect = (r) => (Array.isArray(r) && r.length === 4 && r.every(Number.isFinite) ? r : null);
+const clean = (x) => {
+  const q = { id: String(x.id || Cup.rid(6)), q: String(x.q || '').trim(), a: String(x.a || '').trim() };
+  if (x.k === 't' || x.k === 'vs') { // a slide from the deck: title, or the two teams
+    q.k = x.k; q.bg = String(x.bg || 't-cup');
+    if (x.k === 'vs') q.nm = [0, 1].map((i) => [0, 1].map((j) => String(((x.nm || [])[i] || [])[j] || '')));
+  } else {
+    if (Array.isArray(x.c) && x.c.length > 1) { q.c = x.c.map(String).slice(0, 6); q.i = Math.min(Math.max(x.i | 0, 0), q.c.length - 1); q.a = q.c[q.i]; }
+    q.g = ['auction', 'marathon', 'letters'].includes(x.g) ? x.g : 'buzzer';
+    if (x.tag) q.tag = String(x.tag).slice(0, 60);
+    if (x.lt) q.lt = String(x.lt).slice(0, 3);
+    if (x.sp) q.sp = 1;
+    if (Array.isArray(x.s)) q.s = [0, 1, 2].map((i) => size(x.s[i])); // text sizes on the slide: question, question with answer, answer
+    if (/^data:image\/(webp|png|jpeg);base64,/.test(x.p || '')) { q.p = x.p; q.rq = rect(x.rq); q.ra = x.ra === 0 ? 0 : rect(x.ra); } // ra 0: the picture leaves when the answer shows
+    if (x.m && x.m.q && q.p) q.m = { q: String(x.m.q), t: Math.min(Math.max(x.m.t | 0, 3), 120), s: size(x.m.s) }; // memory: picture for t seconds, then the question
+  }
+  if (x.ay > 740 && x.ay < 860) q.ay = Math.round(x.ay); // height of the answer on its slide
+  if (x.sec) q.sec = String(x.sec).slice(0, 60);
+  if (['correct', 'wrong', 'shown'].includes(x.mark)) q.mark = x.mark;
+  return q;
+};
+let list = readJson('cup_q', null) || readJson('vs_q', []).map(clean); // vs_q: questions typed in the first version
+let sel = Cup.store.get('cup_sel') || (list[0] && list[0].id);
+const BLANK = { k: null, bg: null, nm: null, qid: null, n: 0, tag: null, sp: 0, g: null, lt: null, q: '', ar: true, c: null, sz: null, p: null, rq: null, ra: null, ay: null, memo: null, ans: null, pick: null, verdict: null };
+let live = { v: 0, ...BLANK, ...readJson('cup_live', {}) };
+let liveQ = readJson('cup_liveq', null); // full copy of the question on screen, answer included; never sent
 
-$(role || 'pick').classList.add('on');
+const at = (id) => list.findIndex((x) => x.id === id);
+const cur = () => list[at(sel)];
+const num = (q) => list.filter((x) => !x.k).findIndex((x) => x.id === q.id) + 1;
+const short = (q) => ((q.tag || '').match(/(?:سؤال|احتياط)\s*(\d+)/) || [])[1] || num(q);
+const name = (q) => (q.k ? q.q : q.tag || 'السؤال ' + num(q));
+function picId(p) { let h = 5381; for (let i = 0; i < p.length; i++) h = (h * 33 ^ p.charCodeAt(i)) >>> 0; return p.length.toString(36) + '-' + h.toString(36); }
+// exactly what the audience gets for a question; the answer is never in it
+function slide(q, memo) {
+  if (q.k) return { ...BLANK, qid: q.id, k: q.k, bg: q.bg, nm: q.nm || null };
+  const s = { ...BLANK, qid: q.id, n: num(q), tag: q.tag || null, sp: q.sp || 0, g: q.g, lt: q.lt || null, q: q.q, ar: AR.test(q.q), c: q.c || null, sz: q.s || null, ay: q.ay || null };
+  if (q.p && (memo || !q.m)) Object.assign(s, { p: picId(q.p), rq: q.rq, ra: q.ra });
+  if (memo) Object.assign(s, { q: q.m.q, sz: [q.m.s], memo: { end: Date.now() + q.m.t * 1000 } });
+  return s;
+}
+function saveList() {
+  if (!Cup.store.set('cup_q', JSON.stringify(list))) toast('المتصفح ما حفظ الأسئلة. نزّل نسخة احتياطية قبل ما تسكّر الصفحة');
+}
 
-/* ---------- role picker ---------- */
-if (!role) {
-  const base = location.origin + location.pathname.replace(/[^/]*$/, '');
-  const extra = qs.get('room') ? '?room=' + room : '';
-  const link = (r) => ONLINE ? base + r + '.html' + extra : location.origin + '/' + r;
-  $('aVar').href = link('var'); $('aSound').href = link('sound');
-  $('pickNote').textContent = ONLINE
-    ? 'ابعت كل رابط لصاحبه — بيشتغلوا من أي نت، مش لازم نفس الشبكة.'
-    : 'الجهازين لازم يكونوا على نفس الواي فاي.';
-  document.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
-    const url = $(b.dataset.copy).href;
-    try { await navigator.clipboard.writeText(url); } catch { prompt('انسخ الرابط', url); }
-    b.textContent = 'انتسخ ✓'; b.classList.add('done');
+/* ---------- toast ---------- */
+let toastT;
+function toast(text, undo) {
+  const t = $('toast'), b = t.lastElementChild;
+  t.firstElementChild.textContent = text; b.hidden = !undo; t.hidden = false;
+  b.onclick = () => { undo(); t.hidden = true; };
+  clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, undo ? 8000 : 4000);
+}
+function replaceList(next, text) {
+  const old = list;
+  list = next; if (!cur()) sel = list[0] && list[0].id;
+  saveList(); paint();
+  toast(text, () => { list = old; if (!cur()) sel = list[0] && list[0].id; saveList(); paint(); });
+}
+
+/* ---------- live state ---------- */
+const peers = new Map(); // id -> { role, v, ready, seen }
+let waiting = null, waitT;
+const needAt = new Map(); // picture id -> last time it was sent
+const net = Cup.control(Cup.getKey(true), {
+  getState: () => live,
+  onNet: () => paintPeers(),
+  onNeed(id) { const q = [liveQ, ...list].find((x) => x && x.p && picId(x.p) === id); if (q && Date.now() - (needAt.get(id) || 0) > 700) { needAt.set(id, Date.now()); net.pic(id, q.p); } },
+  onPeer(p) { peers.set(p.id, { role: p.role, v: p.v, ready: p.ready, mute: p.mute, seen: Date.now() }); paintPeers(); report(); },
+  onTakeover(s) { clearTimeout(memoT); live = s; liveQ = list.find((x) => x.id === s.qid) || null; keepLive(); paint(); },
+});
+const keepLive = () => { Cup.store.set('cup_live', JSON.stringify(live)); Cup.store.set('cup_liveq', JSON.stringify(liveQ)); };
+let fresh = false;
+function push(patch) {
+  live = { ...live, ...patch, v: Math.max(Date.now(), live.v + 1) };
+  net.publish();
+  fresh = !!patch.verdict; preview(); fresh = false;
+  keepLive(); paint(); armMemo();
+}
+// send a picture before it is needed, so it is already on the screen's side when the question shows
+let picT;
+function sendPic(q, wait) {
+  clearTimeout(picT);
+  if (!q || !q.p) return;
+  const id = picId(q.p), go = () => { if (!needAt.has(id)) { needAt.set(id, Date.now()); net.pic(id, q.p); } };
+  if (wait) picT = setTimeout(go, 250); else go();
+}
+// memory question: the picture leaves by itself when its time is up
+let memoT;
+function armMemo() {
+  clearTimeout(memoT);
+  if (!live.memo) return;
+  const left = live.memo.end - Date.now();
+  if (left <= 0) return endMemo();
+  $('say').className = ''; $('say').textContent = 'الصورة بتختفي بعد ' + Math.ceil(left / 1000);
+  memoT = setTimeout(armMemo, Math.min(left, left % 1000 + 15));
+}
+function endMemo() { if (live.memo && liveQ) { push(slide(liveQ)); say('الصورة اختفت والسؤال على الشاشة'); } }
+const online = (role) => [...peers.values()].filter((p) => p.role === role && Date.now() - p.seen < 10000);
+
+function show(id = sel) {
+  const q = list[at(id)];
+  if (!q) return;
+  if (live.memo && live.qid === q.id) return endMemo();
+  liveQ = { ...q }; if (!q.mark && !q.k) { q.mark = 'shown'; saveList(); }
+  sendPic(q);
+  say(name(q) + (q.k ? '' : ' على الشاشة'));
+  push(slide(q, !!q.m));
+}
+const answer = () => liveQ && live.q && liveQ.a ? { text: liveQ.a, i: liveQ.c ? liveQ.i : null } : null;
+function reveal() {
+  if (!live.q) return say('اعرض سؤال أول', 'bad');
+  if (!answer()) return say('هاد السؤال ما إله جواب مكتوب', 'bad');
+  push({ ...(live.memo ? slide(liveQ) : {}), ans: answer() }); say('الجواب على الشاشة');
+}
+let lockUntil = 0;
+function verdict(type) {
+  if (Date.now() < lockUntil) return; // a double press must not fire the sound twice
+  lockUntil = Date.now() + 900;
+  $('pads').classList.add('busy'); setTimeout(() => $('pads').classList.remove('busy'), 900);
+  navigator.vibrate?.(50);
+  // no question on the screen: the verdict takes the whole curtain
+  push({ ...(!live.q ? BLANK : live.memo ? slide(liveQ) : {}), ans: answer(), verdict: { type, id: Cup.rid(6), at: Date.now() } });
+  const q = live.q && list[at(live.qid)];
+  if (q) { q.mark = type; saveList(); paintList(); }
+  waiting = { v: live.v, name: type === 'correct' ? 'صح' : 'غلط', late: false };
+  clearTimeout(waitT); waitT = setTimeout(() => { if (waiting) { waiting.late = true; report(); } }, 2500);
+  report();
+}
+function idle() { liveQ = null; push(BLANK); say('شعار الكأس على الشاشة'); }
+
+/* ---------- status ---------- */
+function say(text, cls) { waiting = null; $('say').textContent = text; $('say').className = cls || ''; }
+// after a verdict: say who actually received it
+function report() {
+  if (!waiting) return;
+  const got = (role) => [...peers.values()].some((p) => p.role === role && p.v >= waiting.v);
+  const scr = got('screen'), snd = got('sound'), s = $('say');
+  if (scr && snd) { s.textContent = waiting.name + ': وصلت للشاشة وللصوت'; s.className = 'good'; waiting = null; clearTimeout(waitT); return; }
+  if (!waiting.late) { s.textContent = waiting.name + ': عم تنبعت'; s.className = ''; return; }
+  s.className = 'bad';
+  s.textContent = waiting.name + ': ' + (scr ? 'وصلت للشاشة بس ما وصلت للصوت' : snd ? 'وصلت للصوت بس ما وصلت للشاشة' : 'ما وصلت لا للشاشة ولا للصوت');
+}
+function paintPeers() {
+  const scr = online('screen'), snd = online('sound'), ready = snd.some((p) => p.ready), mute = ready && !snd.some((p) => p.ready && !p.mute);
+  $('pScreen').className = 'peer' + (scr.length ? ' up' : ''); $('pScreen').textContent = scr.length ? 'الشاشة متصلة' : 'الشاشة مش متصلة';
+  $('pSound').className = 'peer' + (mute ? ' half' : ready ? ' up' : snd.length ? ' half' : '');
+  $('pSound').textContent = mute ? 'الصوت متصل، ميوت' : ready ? 'الصوت جاهز' : snd.length ? 'الصوت فاتح بس ما كبس ابدأ' : 'الصوت مش متصل';
+}
+setInterval(paintPeers, 2000);
+
+/* ---------- drawing ---------- */
+let frame;
+addEventListener('message', (e) => { if (frame && e.source === frame.contentWindow && e.data === 'preview-ready') preview(); });
+const preview = () => frame && frame.contentWindow && frame.contentWindow.postMessage({ s: live, fresh, pic: live.p && liveQ ? liveQ.p : null }, location.origin);
+if (matchMedia('(min-width: 901px)').matches) {
+  frame = el('iframe'); frame.title = 'معاينة شاشة الجمهور'; frame.tabIndex = -1; frame.src = 'screen.html?preview=1'; $('frame').append(frame);
+}
+
+function paintList() {
+  const term = $('find').value.trim().toLowerCase();
+  const items = list.filter((q) => !term || (!q.k && String(short(q)) === term) || (!/^\d+$/.test(term) && [q.q, q.tag, q.sec, ...(q.c || [q.a])].join(' ').toLowerCase().includes(term)));
+  let sec; const rows = [];
+  for (const q of items) {
+    if ((q.sec || '') !== sec) { sec = q.sec || ''; if (sec) rows.push(el('li', 'sec', sec)); }
+    const on = live.qid === q.id && (live.q || live.k);
+    const li = el('li', (q.id === sel ? 'sel ' : '') + (on ? 'live' : '')), b = el('button');
+    const t = el('span', 't', q.q), a = el('span', 'a', q.k ? 'سلايد' : (q.p ? 'صورة، ' : '') + (q.a || (q.g === 'auction' ? 'سؤال مزاد' : 'بدون جواب')));
+    t.dir = a.dir = 'auto';
+    b.append(el('span', 'n', q.k ? '▣' : short(q)), t, el('span', 'm ' + (q.mark || ''), { correct: '✓ صح', wrong: '✗ غلط', shown: 'انعرض' }[q.mark] || ''), a);
+    b.onclick = () => { select(q.id); $('side').classList.remove('on'); b.blur(); };
+    b.ondblclick = () => show(q.id);
+    if (q.id === sel) b.setAttribute('aria-current', 'true');
+    li.append(b); rows.push(li);
+  }
+  $('list').replaceChildren(...rows);
+  if (term && !items.length) $('list').append(el('li', '', 'ما في سؤال بهالكلمة'));
+  $('empty').hidden = !!list.length; $('list').hidden = !list.length;
+}
+function select(id) {
+  if (at(id) < 0) return;
+  sel = id; Cup.store.set('cup_sel', id); paint(); sendPic(cur(), true);
+  const s = document.querySelector('#list .sel'); if (s) { s.style.scrollMarginTop = '44px'; s.scrollIntoView({ block: 'nearest' }); }
+}
+const move = (d) => { const i = at(sel) + d; if (list[i]) select(list[i].id); };
+
+function paint() {
+  paintList();
+  const q = cur(), i = at(sel), card = $('card');
+  $('selHead').textContent = q ? (q.k ? 'السلايد المختار' : 'المختار: ' + name(q)) : 'السؤال المختار';
+  $('prev').disabled = i <= 0; $('next').disabled = !q || i >= list.length - 1; $('show').disabled = !q; $('edit').disabled = !q || q.k === 't';
+  $('show').firstChild.textContent = !q || live.qid !== q.id || !(live.q || live.k) ? (q && q.k ? 'اعرض السلايد ' : 'اعرض السؤال ') : live.memo ? 'خبّي الصورة واعرض السؤال ' : 'اعرضه من جديد ';
+  if (!q) card.replaceChildren(el('p', 'none', 'اختار سؤال من القائمة.'));
+  else {
+    const t = el('div', 'q', q.q); t.dir = 'auto';
+    card.replaceChildren(t);
+    if (q.m) card.prepend(el('div', 'memo', 'سؤال ذاكرة: الصورة بتطلع ' + q.m.t + ' ثواني وبتختفي لحالها، وبعدها بيطلع السؤال'));
+    if (q.c) { const ol = el('ol'); ol.append(...q.c.map((c, k) => { const li = el('li', k === q.i ? 'right' : '', letter(q, k) + ') ' + c + (k === q.i ? ' ✓' : '')); li.dir = 'auto'; return li; })); card.append(ol); }
+    else if (q.nm) card.append(...q.nm.map((n) => el('div', 'ans', n.filter(Boolean).join('، ') || 'بدون اسم')));
+    else if (!q.k) { const a = el('div', q.a ? 'ans' : 'none', q.a || (q.g === 'auction' ? 'سؤال مزاد، ما إله جواب واحد' : 'بدون جواب. اكبس "عدّل" وأضفه.')); a.dir = 'auto'; card.append(a); }
+  }
+  if (q && q.p) { const im = el('img'); im.src = q.p; im.alt = 'صورة السؤال'; card.append(im); }
+  $('liveHead').textContent = 'على الشاشة هلأ: ' + (live.q ? live.tag || 'السؤال ' + live.n : live.k ? (liveQ ? liveQ.q : 'سلايد') : live.verdict ? (live.verdict.type === 'correct' ? 'صح' : 'غلط') : 'شعار الكأس');
+  $('reveal').disabled = !live.q || !!live.ans;
+  const team = $('team');
+  team.hidden = !(live.q && live.c);
+  team.replaceChildren(el('span', '', 'جواب الفريق:'), ...(live.c || []).map((c, k) => {
+    const b = el('button', 'btn', (live.ar ? 'أبجدهو' : 'ABCDEF')[k] + ') ' + c);
+    b.setAttribute('aria-pressed', live.pick === k);
+    b.onclick = () => { push({ pick: live.pick === k ? null : k }); b.blur(); };
+    return b;
   }));
 }
 
-/* ---------- transport ---------- */
-// link.send(type) -> Promise<boolean delivered>;  handlers: onSignal(sig), onPeer(bool), onLink(bool)
-function openLink({ onSignal, onPeer, onLink }) {
-  if (!ONLINE) {
-    const es = new EventSource('/events?role=' + role);
-    es.onopen = () => onLink(true);
-    es.onerror = () => onLink(false);
-    es.addEventListener('signal', (e) => onSignal(JSON.parse(e.data)));
-    es.addEventListener('presence', (e) => onPeer(JSON.parse(e.data)[other] > 0));
-    return {
-      async send(type) {
-        const r = await fetch('/signal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type }) });
-        return (await r.json()).delivered > 0;
-      },
-    };
-  }
-
-  // Minimal MQTT 3.1.1 client over WebSocket (connect / subscribe / publish QoS0 / ping / last-will).
-  function mqtt(url, { id, will, onUp, onDown, onMsg }) {
-    const enc = new TextEncoder(), dec = new TextDecoder();
-    const str = (s) => { const b = enc.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
-    const pkt = (head, body) => {
-      const len = []; let n = body.length;
-      do { const d = n % 128; n = Math.floor(n / 128); len.push(n ? d | 128 : d); } while (n);
-      return new Uint8Array([head, ...len, ...body]);
-    };
-    let ws, ping, buf = [];
-    const subs = [];
-    function open() {
-      try { ws = new WebSocket(url, 'mqtt'); } catch { setTimeout(open, 2000); return; }
-      ws.binaryType = 'arraybuffer'; buf = [];
-      ws.onopen = () => ws.send(pkt(0x10, [...str('MQTT'), 4, 0x26, 0, 30, ...str(id), ...str(will.topic), ...str(will.msg)]));
-      ws.onmessage = (e) => {
-        buf.push(...new Uint8Array(e.data));
-        for (;;) {
-          if (buf.length < 2) return;
-          let i = 1, len = 0, mul = 1, d;
-          do { if (i >= buf.length) return; d = buf[i++]; len += (d & 127) * mul; mul *= 128; } while (d & 128);
-          if (buf.length < i + len) return;
-          const type = buf[0] >> 4, body = buf.slice(i, i + len); buf = buf.slice(i + len);
-          if (type === 2) {
-            if (body[1] !== 0) { ws.close(); return; }
-            subs.forEach((t, k) => ws.send(pkt(0x82, [0, k + 1, ...str(t), 0])));
-            clearInterval(ping);
-            ping = setInterval(() => ws.readyState === 1 && ws.send(pkt(0xc0, [])), 20000);
-            onUp();
-          } else if (type === 3) {
-            const tl = (body[0] << 8) | body[1];
-            onMsg(dec.decode(new Uint8Array(body.slice(2, 2 + tl))), dec.decode(new Uint8Array(body.slice(2 + tl))));
-          }
-        }
-      };
-      ws.onclose = () => { clearInterval(ping); onDown(); setTimeout(open, 1000); };
-      ws.onerror = () => {};
-    }
-    open();
-    return {
-      sub(t) { subs.push(t); },
-      pub(t, msg, retain) { if (!ws || ws.readyState !== 1) return false; ws.send(pkt(retain ? 0x31 : 0x30, [...str(t), ...enc.encode(msg)])); return true; },
-    };
-  }
-
-  // Connected to two independent public brokers at once: every message goes through both,
-  // duplicates are dropped by id — if one broker is down or blocked the other still carries it.
-  const base = 'varsound/' + room + '/';
-  const me = role + Math.random().toString(36).slice(2, 10);
-  const waiting = new Map(); // signal id -> resolve(delivered)
-  const seen = new Set();
-  const upAt = BROKERS.map(() => false), peerAt = BROKERS.map(() => false);
-  const refresh = () => { onLink(upAt.some(Boolean)); onPeer(peerAt.some(Boolean)); };
-  const all = (t, m, retain) => conns.map((c) => c.pub(base + t, m, retain)).some(Boolean);
-
-  const conns = BROKERS.map((url, n) => {
-    const c = mqtt(url, {
-      id: me + n,
-      will: { topic: base + 'here/' + role, msg: '0' },
-      onUp() { upAt[n] = true; c.pub(base + 'here/' + role, '1', true); c.pub(base + 'hello', role); refresh(); },
-      onDown() { upAt[n] = false; peerAt[n] = false; refresh(); },
-      onMsg(topic, msg) {
-        const t = topic.slice(base.length);
-        if (t === 'here/' + other) { peerAt[n] = msg === '1'; refresh(); }
-        else if (t === 'hello' && msg === other) { peerAt[n] = true; c.pub(base + 'here/' + role, '1', true); refresh(); }
-        else if (t === 'sig' && role === 'sound') {
-          let m; try { m = JSON.parse(msg); } catch { return; }
-          c.pub(base + 'ack', m.id);
-          if (seen.has(m.id)) return;
-          seen.add(m.id); onSignal(m);
-        } else if (t === 'ack' && waiting.has(msg)) { waiting.get(msg)(true); waiting.delete(msg); }
-      },
-    });
-    c.sub(base + 'here/' + other); c.sub(base + 'hello'); c.sub(base + (role === 'sound' ? 'sig' : 'ack'));
-    return c;
-  });
-
-  return {
-    async send(type) {
-      const id = Math.random().toString(36).slice(2, 10);
-      const acked = new Promise((res) => { waiting.set(id, res); setTimeout(() => { waiting.delete(id); res(false); }, 3000); });
-      if (!all('sig', JSON.stringify({ type, id }))) throw new Error('offline');
-      return acked;
-    },
-  };
+/* ---------- edit one question ---------- */
+let editing = null, mode = 'a', pic = null;
+function setPic(p) { pic = p; $('ePic').hidden = $('eNoPic').hidden = !p; if (p) $('ePic').src = p; $('ePick').textContent = p ? 'بدّل الصورة' : 'حط صورة'; }
+$('ePick').onclick = () => $('eFile').click(); $('eNoPic').onclick = () => setPic(null);
+$('eFile').onchange = async () => {
+  const f = $('eFile').files[0]; $('eFile').value = '';
+  try {
+    const b = await createImageBitmap(f), k = Math.min(1, 1100 / b.width, 800 / b.height), c = el('canvas');
+    c.width = b.width * k; c.height = b.height * k; c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
+    setPic(c.toDataURL('image/webp', .82));
+  } catch { $('eErr').textContent = 'ما قدرت أفتح هاي الصورة. جرّب JPG أو PNG.'; $('eErr').hidden = false; }
+};
+function setMode(m) {
+  mode = m; $('eAnsBox').hidden = m === 'c'; $('eChoices').hidden = m === 'a';
+  $('eMode').querySelectorAll('button').forEach((b) => { b.classList.toggle('go', b.dataset.m === m); b.setAttribute('aria-pressed', b.dataset.m === m); });
 }
-
-/* ---------- VAR ---------- */
-if (role === 'var') {
-  const pads = $('pads'), status = $('vStatus');
-  let up = false;
-  const paint = (peer) => {
-    $('vDot').classList.toggle('up', up && peer);
-    $('vConn').textContent = !up ? 'انقطع الاتصال — جاري إعادة المحاولة' : peer ? 'مسؤول الصوت متصل' : 'مسؤول الصوت مش متصل';
-  };
-  let peerUp = false;
-  const link = openLink({
-    onSignal() {},
-    onPeer(p) { peerUp = p; paint(p); },
-    onLink(u) { up = u; paint(peerUp); },
-  });
-
-  const say = (text, cls) => { status.textContent = text; status.className = 'status ' + (cls || ''); };
-
-  pads.addEventListener('click', async (e) => {
-    const btn = e.target.closest('.pad');
-    if (!btn || pads.classList.contains('busy')) return;
-    const type = btn.dataset.type, name = type === 'correct' ? 'صح ✓' : 'غلط ✗';
-    pads.classList.add('busy');               // lock 1.5s so a double tap can't fire twice
-    setTimeout(() => pads.classList.remove('busy'), 1500);
-    navigator.vibrate && navigator.vibrate(60);
-    say('جاري الإرسال…');
-    try {
-      if (await link.send(type)) say('وصلت: ' + name, 'good');
-      else say('انبعتت ' + name + ' بس مسؤول الصوت ما استلمها!', 'bad');
-    } catch {
-      say('ما انبعتت — في مشكلة بالاتصال', 'bad');
-      navigator.vibrate && navigator.vibrate([80, 60, 80]);
-    }
-  });
+function edit(q) {
+  editing = q || null;
+  const vs = !!q && q.k === 'vs';
+  $('eTitle').textContent = !q ? 'سؤال جديد' : vs ? q.q : 'عدّل: ' + name(q);
+  $('eVs').hidden = !vs; $('eQs').hidden = vs; $('eErr').hidden = true; $('eDel').hidden = !q;
+  if (vs) { [0, 1].forEach((i) => [0, 1].forEach((j) => { $('v' + i + j).value = q.nm[i][j]; })); $('dEdit').showModal(); return; }
+  $('eMemo').hidden = !(q && q.m); $('eM').value = q && q.m ? q.m.q : '';
+  $('eTag').value = q && q.tag || ''; $('eSp').checked = !!(q && q.sp); setPic(q && q.p || null); $('eMove').hidden = !q;
+  $('eQ').value = q ? q.q : ''; $('eA').value = q && !q.c ? q.a : '';
+  const c = q && q.c || [];
+  $('eRows').replaceChildren(...Array.from({ length: Math.max(4, c.length) }, (_, k) => {
+    const row = el('div', 'choice'), r = el('input'), t = el('input');
+    r.type = 'radio'; r.name = 'right'; r.checked = k === (q && q.c ? q.i : 0); r.setAttribute('aria-label', 'الخيار ' + (k + 1) + ' هو الصح');
+    t.type = 'text'; t.dir = 'auto'; t.value = c[k] || ''; t.setAttribute('aria-label', 'الخيار ' + (k + 1));
+    row.append(r, t); return row;
+  }));
+  setMode(q && q.c ? 'c' : 'a');
+  $('dEdit').showModal(); $('eQ').focus();
 }
-
-/* ---------- Sound operator ---------- */
-if (role === 'sound') {
-  const stage = $('stage'), mark = $('mark'), word = $('word'), log = $('log');
-  let ctx, timer, started = false;
-  const custom = {}; // custom audio files from the sounds/ folder, if present
-
-  for (const t of ['correct', 'wrong']) {
-    const src = 'sounds/' + t + '.mp3';
-    if (location.protocol !== 'file:') fetch(src, { method: 'HEAD' }).then((r) => {
-      if (r.ok) { custom[t] = new Audio(src); custom[t].preload = 'auto'; }
-    }).catch(() => {});
+$('eMode').onclick = (e) => { const b = e.target.closest('button'); if (b) setMode(b.dataset.m); };
+$('eSave').onclick = () => {
+  const fail = (m) => { $('eErr').textContent = m; $('eErr').hidden = false; };
+  if (editing && editing.k === 'vs') {
+    const q = { ...editing, nm: [0, 1].map((i) => [0, 1].map((j) => $('v' + i + j).value.trim())) };
+    list = list.map((x) => (x.id === q.id ? q : x)); saveList(); $('dEdit').close();
+    if (live.k && live.qid === q.id) { liveQ = { ...q }; push(slide(q)); } else paint();
+    return;
   }
+  const near = cur() || {}, q = { ...(editing || { id: Cup.rid(6), g: near.g || 'buzzer', ...(near.sec ? { sec: near.sec } : {}) }), q: $('eQ').value.trim(), tag: $('eTag').value.trim(), sp: $('eSp').checked ? 1 : 0 };
+  delete q.c; delete q.i;
+  if (editing && Math.abs(q.q.length - editing.q.length) > editing.q.length * .25) delete q.s; // much longer or shorter: size it afresh
+  if (pic !== (q.p || null)) { q.p = pic; q.rq = q.ra = null; if (!pic) delete q.m; }
+  if (q.m && $('eM').value.trim()) q.m = { ...q.m, q: $('eM').value.trim() };
+  if (!q.q) return fail('اكتب السؤال أول.');
+  if (mode === 'c') {
+    const rows = [...$('eRows').children].map((r) => ({ on: r.children[0].checked, t: r.children[1].value.trim() })).filter((r) => r.t);
+    const i = rows.findIndex((r) => r.on);
+    if (rows.length < 2) return fail('اكتب خيارين على الأقل.');
+    if (i < 0) return fail('علّم على الخيار الصح، ولازم يكون مكتوب.');
+    q.c = rows.map((r) => r.t); q.i = i; q.a = q.c[i];
+  } else q.a = $('eA').value.trim();
+  const i = editing ? at(q.id) : at(sel) + 1; // a new question goes right after the selected one
+  list = list.slice(); list.splice(i, editing ? 1 : 0, clean(q));
+  sel = q.id; saveList(); $('dEdit').close();
+  if (live.q && live.qid === q.id) { // fixing a typo while it is on the screen updates the screen
+    liveQ = { ...list[i] }; sendPic(liveQ);
+    push({ ...slide(liveQ), ans: live.ans ? answer() : null, pick: q.c && live.pick !== null && live.pick < q.c.length ? live.pick : null, verdict: live.verdict });
+  } else paint();
+};
+$('eMove').onclick = (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const i = at(editing.id), j = i + +b.dataset.d; if (!list[j]) return;
+  list = list.slice(); const [x] = list.splice(i, 1); list.splice(j, 0, x);
+  if (list[i].sec !== x.sec) { x.sec = list[i].sec; } // stepping past a section edge joins that section
+  saveList(); paint(); toast('صار بعد: ' + (list[j - 1] ? list[j - 1].q.slice(0, 40) : 'أول القائمة'));
+};
+$('eDel').onclick = () => { const id = editing.id, i = at(id); $('dEdit').close(); if (sel === id) sel = (list[i + 1] || list[i - 1] || {}).id; replaceList(list.filter((x) => x.id !== id), 'انحذف السؤال'); };
 
-  function tone(freq, start, dur, kind, gainTo) {
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = kind; o.frequency.value = freq;
-    g.gain.setValueAtTime(0.0001, ctx.currentTime + start);
-    g.gain.exponentialRampToValueAtTime(gainTo, ctx.currentTime + start + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + start + dur);
-    o.connect(g).connect(ctx.destination);
-    o.start(ctx.currentTime + start); o.stop(ctx.currentTime + start + dur + 0.05);
+/* ---------- paste many, backup ---------- */
+let parsed = [];
+$('bText').oninput = () => {
+  parsed = parseQuestions($('bText').value).map(clean);
+  const no = parsed.filter((x) => !x.a).length, ch = parsed.filter((x) => x.c).length;
+  $('bAdd').disabled = $('bReplace').disabled = !parsed.length;
+  $('bInfo').textContent = !parsed.length ? '' : `${parsed.length} سؤال` + (ch ? `، منهم ${ch} بخيارات` : '') + (no ? `. ${no} بدون جواب` : '') + `. أول واحد: ${parsed[0].q.slice(0, 70)}` + (parsed[0].a ? ` (الجواب: ${parsed[0].a.slice(0, 40)})` : '');
+};
+const openBulk = () => { $('bText').value = ''; $('bText').oninput(); $('dBulk').showModal(); $('bText').focus(); };
+$('bulk').onclick = $('emptyBulk').onclick = openBulk;
+$('bAdd').onclick = () => { $('dBulk').close(); replaceList([...list, ...parsed], 'انضاف ' + parsed.length + ' سؤال'); };
+$('bReplace').onclick = () => { $('dBulk').close(); replaceList(parsed, 'القائمة صارت ' + parsed.length + ' سؤال'); };
+$('unmark').onclick = () => { $('dBulk').close(); replaceList(list.map(({ mark, ...q }) => q), 'انمسحت العلامات'); };
+$('save').onclick = () => {
+  const a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(list, null, 1)], { type: 'application/json' }));
+  a.download = 'cup-questions.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+};
+$('open').onclick = () => $('file').click();
+$('emptyOpen').onclick = () => $('file').click();
+$('file').onchange = async () => {
+  const f = $('file').files[0]; $('file').value = '';
+  try {
+    const next = JSON.parse(await f.text()).map(clean).filter((x) => x.q);
+    if (!next.length) throw 0;
+    $('dBulk').close(); replaceList(next, 'انفتح الملف: ' + next.filter((x) => !x.k).length + ' سؤال');
+  } catch { const m = 'هاد الملف مش ملف أسئلة. اختار ملف cup-questions.json.'; if ($('dBulk').open) $('bInfo').textContent = m; else toast(m); }
+};
+$('demo').onclick = () => replaceList([
+  { q: 'شو أول لغة برمجة عالية المستوى انتشرت بشكل واسع؟', a: 'Fortran' },
+  { q: 'What does CPU stand for?', a: 'Central Processing Unit' },
+  { q: 'أي بروتوكول بيشفّر الاتصال بالمواقع؟', c: ['HTTP', 'FTP', 'HTTPS', 'SMTP'], i: 2 },
+  { q: 'Which data structure works as first in, first out?', c: ['Stack', 'Queue', 'Tree', 'Heap'], i: 1 },
+  { q: 'صح أو خطأ: عنوان IPv6 طوله 128 bit', c: ['صح', 'خطأ'], i: 0 },
+].map(clean), 'هاي أسئلة تجريبية. بدّلها قبل المسابقة');
+
+/* ---------- links ---------- */
+let base = location.origin + location.pathname.replace(/[^/]*$/, '');
+$('openLinks').onclick = async () => {
+  $('lNote').textContent = 'ابعت كل رابط لصاحبه على الخاص. أول ما يفتحه بينحفظ على جهازه، وبيشتغل من أي نت.';
+  if (Cup.LAN) {
+    const { urls } = await fetch('/info').then((r) => r.json()).catch(() => ({ urls: [] }));
+    if (urls[0]) base = urls[0];
+    $('lNote').textContent = urls[0] ? 'وضع بدون إنترنت: كل الأجهزة لازم تكون على نفس الواي فاي. العنوان ' + urls[0] : 'هاد الجهاز مش موصول بواي فاي، فما في رابط للأجهزة الثانية.';
   }
+  $('dLinks').showModal();
+};
+document.querySelectorAll('[data-copy]').forEach((b) => b.onclick = async () => {
+  const url = base + b.dataset.copy + '.html#k=' + Cup.getKey(true);
+  try { await navigator.clipboard.writeText(url); b.textContent = 'انتسخ'; setTimeout(() => { b.textContent = 'انسخ الرابط'; }, 2000); } catch { prompt('انسخ الرابط', url); }
+});
+let sure = 0;
+$('rekey').onclick = () => {
+  if (Date.now() - sure > 5000) { sure = Date.now(); $('rekey').textContent = 'اكبس كمان مرة للتأكيد'; setTimeout(() => { $('rekey').textContent = 'وقّف الروابط القديمة'; }, 5000); return; }
+  Cup.newKey(); location.reload();
+};
 
-  function play(type) {
-    if (!$('auto').checked || !started) return;
-    if (custom[type]) { custom[type].currentTime = 0; custom[type].play().catch(() => {}); return; }
-    if (ctx.state === 'suspended') ctx.resume();
-    if (type === 'correct') { tone(880, 0, .18, 'sine', .5); tone(1318.5, .16, .5, 'sine', .5); }
-    else { tone(150, 0, .7, 'sawtooth', .35); tone(155, 0, .7, 'square', .2); }
+/* ---------- buttons and keys ---------- */
+$('show').onclick = () => show(); $('reveal').onclick = reveal; $('idle').onclick = idle;
+$('prev').onclick = () => move(-1); $('next').onclick = () => move(1);
+$('add').onclick = () => edit(); $('edit').onclick = () => cur() && edit(cur());
+$('find').oninput = paintList;
+$('openList').onclick = () => $('side').classList.add('on'); $('listClose').onclick = () => $('side').classList.remove('on');
+$('pads').onclick = (e) => { const b = e.target.closest('.pad'); if (b) verdict(b.dataset.type); };
+// after a mouse click, give the keyboard back to the shortcuts
+addEventListener('click', (e) => { const a = document.activeElement; if (e.detail && a && a.matches('main button, #side button, #bar a, #bar button')) a.blur(); });
+addEventListener('keydown', (e) => {
+  if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || document.querySelector('dialog[open]') || e.target.matches('input, textarea')) {
+    if (e.key === 'Enter' && e.target === $('find')) { const b = $('list').querySelector('button'); if (b) { b.click(); $('find').blur(); } }
+    if (!(e.repeat && /^Arrow/.test(e.key)) || e.target.matches('input, textarea')) return;
   }
+  const act = { ArrowDown: () => move(1), ArrowUp: () => move(-1), Digit1: () => verdict('correct'), Numpad1: () => verdict('correct'), Digit2: () => verdict('wrong'), Numpad2: () => verdict('wrong'), Digit3: reveal, Numpad3: reveal, Digit0: idle, Numpad0: idle }[e.code]
+    || (e.key === 'Enter' && !e.target.closest('button, a') ? () => show() : null);
+  if (act) { e.preventDefault(); act(); }
+});
+addEventListener('storage', (e) => { if (e.key === 'cup_q') { list = readJson('cup_q', list); paint(); } });
 
-  function show(type) {
-    clearTimeout(timer);
-    stage.className = type;
-    void stage.offsetWidth; stage.classList.add('flash');
-    mark.textContent = type === 'correct' ? '✓' : '✗';
-    word.textContent = type === 'correct' ? 'صح' : 'غلط';
-    timer = setTimeout(idle, 6000);
-  }
-  function idle() { stage.className = 'idle'; mark.textContent = '●'; word.textContent = 'بانتظار الـ VAR'; }
-
-  function onSignal(s, test) {
-    if (s.type !== 'correct' && s.type !== 'wrong') return idle();
-    show(s.type); play(s.type);
-    if (test) return;
-    const i = document.createElement('i');
-    i.className = s.type;
-    i.textContent = (s.type === 'correct' ? '✓ ' : '✗ ') + new Date().toLocaleTimeString('en-GB');
-    log.prepend(i);
-    while (log.children.length > 5) log.lastChild.remove();
-  }
-
-  let up = false, peerUp = false;
-  const paint = () => {
-    $('sDot').classList.toggle('up', up && (peerUp || ONLINE));
-    $('sConn').textContent = !up ? 'انقطع الاتصال — جاري إعادة المحاولة' : peerUp ? 'الـ VAR متصل' : ONLINE ? 'متصل — بانتظار الـ VAR' : 'الـ VAR مش متصل';
-  };
-  openLink({
-    onSignal,
-    onPeer(p) { peerUp = p; paint(); },
-    onLink(u) { up = u; paint(); },
-  });
-
-  document.querySelectorAll('[data-test]').forEach((b) =>
-    b.addEventListener('click', () => onSignal({ type: b.dataset.test }, true)));
-
-  async function wake() { try { await navigator.wakeLock.request('screen'); } catch {} }
-  document.addEventListener('visibilitychange', () => { if (started && document.visibilityState === 'visible') wake(); });
-
-  $('go').addEventListener('click', () => {
-    ctx = new (window.AudioContext || window.webkitAudioContext)();
-    ctx.resume();
-    for (const a of Object.values(custom)) { a.muted = true; a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; }); }
-    started = true; wake();
-    $('gate').classList.remove('on');
-  });
-}
+paint(); paintPeers(); armMemo(); Cup.keepAwake();
 </script>
 </body>
 </html>

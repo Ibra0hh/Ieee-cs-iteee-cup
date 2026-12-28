@@ -1,0 +1,35 @@
+/* Shared by the four pages. Colours, card and curtain are the ones in the cup's slide deck.
+   The deck is set in Codec Pro, which is a paid face: it is used if this computer has it,
+   otherwise Alexandria, sized to the same line widths. */
+@font-face { font-family: Alexandria; src: url(fonts/alexandria-arabic.woff2) format("woff2"); font-weight: 400 800; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+2010-2011, U+204F, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: Alexandria; src: url(fonts/alexandria-latin.woff2) format("woff2"); font-weight: 400 800; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-200B, U+2012-204E, U+2050-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: Slide; src: url(fonts/alexandria-arabic.woff2) format("woff2"); font-weight: 400 800; font-display: swap; size-adjust: 96%; unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+2010-2011, U+204F, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: Slide; src: url(fonts/alexandria-latin.woff2) format("woff2"); font-weight: 400 800; font-display: swap; size-adjust: 96%; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-200B, U+2012-204E, U+2050-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+:root {
+  --ink: #1a0000;      /* the curtain in shadow */
+  --panel: #2c0303;
+  --raise: #4a0d0d;    /* the deck's "احتياط" pill */
+  --line: #6e1f14;
+  --cream: #fefad3;    /* title text */
+  --card: #fdf3d8;     /* question card */
+  --type: #3d0404;     /* question text */
+  --answer: #b3260f;   /* answer text */
+  --box: #8f1c0a;      /* team boxes */
+  --amber: #fda305;
+  --dim: #d6b196;
+  --ok: #128a45;
+  --no: #d0202e;
+  --ok-soft: #6be3a1;
+  --no-soft: #ff9d93;
+  --face: Alexandria, Dubai, "Segoe UI", Tahoma, "Noto Sans Arabic", system-ui, sans-serif;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--ink); color: var(--cream); font-family: var(--face); font-variant-numeric: lining-nums tabular-nums; }
+button, input, textarea { font: inherit; color: inherit; }
+button { border: 0; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--cream); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.curtain { background: #1a0000 url(img/bg-plain.webp) center / cover no-repeat; }
+.logo { display: inline-block; aspect-ratio: 1020 / 1287; background: var(--amber); -webkit-mask: url(logo.svg) center / contain no-repeat; mask: url(logo.svg) center / contain no-repeat; }

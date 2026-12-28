@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>شاشة الجمهور | ITEEE CUP IV</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="cup.css?v=4">
+<style>
+  /* The stage is a 1920x1080 slide scaled to the window, so every number below is a position in the slide deck. */
+  body { overflow: hidden; background: #120000; user-select: none; -webkit-user-select: none; }
+  body.still { cursor: none; }
+  #stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; margin: -540px 0 0 -960px; transform: scale(var(--k, 1)); overflow: hidden; background: #1a0000; font-variant-numeric: normal; font-family: "Codec Pro", Slide, Dubai, "Segoe UI", Tahoma, sans-serif; font-weight: 550; }
+  #bg img { position: absolute; inset: 0; width: 1920px; height: 1080px; visibility: hidden; }
+  #bg img.on { visibility: visible; }
+
+  /* verdict: the curtain itself turns green or red (ok-*.webp, no-*.webp); this is only the flash on top */
+  #tint { position: absolute; inset: 0; opacity: 0; background: #fff; }
+  .correct #tint { background: #7dffb4; } .wrong #tint { background: #ff8a84; }
+  #stage.hit #tint { animation: flash .45s ease-out; }
+  @keyframes flash { 0% { opacity: .85; } }
+
+  #card { position: absolute; left: 170px; top: 340px; width: 1580px; height: 572px; border: 8px solid var(--edge, #fda305); border-radius: 48px; background: var(--card); color: var(--type); transition: border-color .15s, box-shadow .2s; }
+  #pill { position: absolute; left: 600px; top: 298px; width: 720px; height: 85px; border: 3px solid #fefad3; border-radius: 40px; background: #fda305; color: var(--type); display: flex; align-items: center; justify-content: center; gap: 18px; font-size: 36px; white-space: pre; transition: background .15s; }
+  #pill.spare { background: #4a0d0d; border-color: #fda305; color: #fefad3; font-weight: 400; }
+  #pill svg { width: 46px; height: 46px; flex: none; }
+  .correct #card { --edge: #17a354; box-shadow: 0 0 110px rgba(40, 230, 120, .55); }
+  .wrong #card { --edge: #d0202e; box-shadow: 0 0 110px rgba(255, 50, 50, .55); }
+  .correct #pill, .wrong #pill { border-color: #fefad3; color: #fff; font-weight: 700; font-size: 46px; }
+  .correct #pill { background: #128a45; } .wrong #pill { background: #c81626; }
+  #stage.hit #pill { animation: hit .38s cubic-bezier(.2, 1.4, .4, 1); }
+  @keyframes hit { 0% { transform: scale(1.5); } }
+
+  .txt { position: absolute; left: 210px; width: 1500px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--type); line-height: 1.4; }
+  .txt span { display: block; max-width: 100%; white-space: pre-line; overflow-wrap: anywhere; }
+  #ans { color: var(--answer); transition: color .15s; }
+  .correct #ans { color: #0f7d3e; } .wrong #ans { color: #c4141f; }
+  #line { position: absolute; left: 610px; top: 710px; width: 700px; height: 4px; background: #c9644b; }
+  .correct #line { background: #17a354; }
+  #pic { position: absolute; object-fit: contain; }
+  #lt { position: absolute; left: 860px; top: 82px; width: 200px; height: 140px; display: grid; place-items: center; font-size: 110px; line-height: 1; color: #4f0000; }
+
+  #opts { position: absolute; left: 230px; width: 1460px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px 24px; align-content: center; }
+  .opt { display: flex; align-items: center; gap: 20px; min-height: 92px; padding: 10px 28px; border-radius: 24px; border: 3px solid #fda305; background: #fff9e6; color: var(--type); font-size: 46px; line-height: 1.3; text-align: start; overflow-wrap: anywhere; min-width: 0; }
+  .opt b { flex: none; min-width: 1.2em; text-align: center; color: var(--answer); font-weight: 700; } .opt b svg { width: 1em; height: 1em; display: block; margin: auto; }
+  .opt span { min-width: 0; }
+  .opt.picked { background: #fda305; }
+  .open .opt { opacity: .38; }
+  .open .opt.right { opacity: 1; background: #128a45; border-color: #128a45; color: #fff; } .open .opt.right b { color: #fff; }
+  .open .opt.picked:not(.right) { opacity: 1; background: #c81626; border-color: #c81626; color: #fff; } .open .opt.picked:not(.right) b { color: #fff; }
+
+  /* صح / غلط with no question on the screen */
+  .bare #pill { top: 420px; left: 460px; width: 1000px; height: 200px; border-width: 6px; border-radius: 90px; font-size: 104px; gap: 36px; }
+  .bare #pill svg { width: 110px; height: 110px; }
+
+  .team { position: absolute; width: 560px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #fefad3; }
+  .team b { font-weight: 550; font-size: 80px; line-height: 96px; } .team i { font-style: normal; font-weight: 400; font-size: 42px; line-height: 54px; }
+
+  /* a new question or an answer arrives */
+  .in { animation: in .22s ease-out; } @keyframes in { 0% { opacity: 0; } }
+  #line.in { animation: draw .25s ease-out; } @keyframes draw { 0% { transform: scaleX(0); } }
+
+  .note { position: fixed; z-index: 5; inset-inline: 0; bottom: 5vh; margin: auto; width: fit-content; max-width: 90vw; padding: 12px 22px; border-radius: 14px; background: var(--card); color: var(--type); font-weight: 700; font-size: 18px; text-align: center; }
+  @media (prefers-reduced-motion: reduce) { #stage *, #stage { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main id="stage">
+  <div id="bg"></div>
+  <div id="tint"></div>
+  <div id="q-layer" hidden>
+    <div id="card"></div>
+    <div id="lt"></div>
+    <div id="pill" role="status"></div>
+    <div class="txt" id="q"><span dir="auto"></span></div>
+    <img id="pic" alt="" hidden>
+    <div id="opts" hidden></div>
+    <div id="line" hidden></div>
+    <div class="txt" id="ans" hidden><span dir="rtl"></span></div>
+  </div>
+  <div id="vs-layer" hidden><div class="team"><b dir="auto"></b><i dir="auto"></i></div><div class="team"><b dir="auto"></b><i dir="auto"></i></div></div>
+</main>
+<div class="note" id="note" hidden></div>
+
+<script src="link.js?v=4"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const PREVIEW = location.search.includes('preview') && parent !== window; // the small live view inside the control panel
+const TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="square" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6.5"/></svg>';
+const CROSS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="square" aria-hidden="true"><path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/></svg>';
+const stage = $('stage');
+
+const scale = () => stage.style.setProperty('--k', Math.min(innerWidth / 1920, innerHeight / 1080));
+addEventListener('resize', scale); scale();
+
+/* ---------- backgrounds: the slides themselves, without their changing text ---------- */
+const plates = new Map();
+function plate(name) {
+  if (!/^[a-z0-9-]{1,30}$/.test(name)) name = 't-cup';
+  if (!plates.has(name)) {
+    const im = new Image(); im.src = 'img/' + name + '.webp'; im.alt = '';
+    im.onerror = () => plates.delete(name); // try again next time it is needed
+    plates.set(name, im); $('bg').append(im);
+  }
+  return plates.get(name);
+}
+function setPlate(name) {
+  const im = plate(name);
+  // keep the old slide up until the new one is ready, so there is never a black flash
+  const swap = () => { if (setPlate.want === name) for (const x of $('bg').children) x.classList.toggle('on', x === im); };
+  setPlate.want = name;
+  if (im.complete) swap(); else im.addEventListener('load', swap, { once: true });
+}
+['t-cup', 'bg-buzzer', 'ok-buzzer', 'no-buzzer'].forEach(plate);
+const PLATES = ['ok-plain', 'no-plain', 'ok-auction', 'no-auction', 'ok-marathon', 'no-marathon', 'ok-letters', 'no-letters', 'bg-auction', 'bg-marathon', 'bg-letters', 'vs-buzzer-1', 'vs-buzzer-2', 'vs-buzzer-3', 'vs-auction-1', 'vs-auction-2', 'vs-marathon', 'vs-letters',
+  't-draw', 't-stages', 't-stage1', 't-buzzer', 't-break', 't-stage2', 't-kahoot', 't-final1', 't-final2', 't-letters', 't-closing', 't-winner', 't-first', 't-honor', 't-second', 't-third', 't-thanks'];
+
+/* ---------- text ---------- */
+// Put text in the box at the deck's size and shrink it until it fits, so a long question is never cut off.
+function put(box, text, size, top, height, maxW = 1500) {
+  const s = box.firstElementChild; s.textContent = text;
+  box.style.top = top + 'px'; box.style.height = height + 'px';
+  let f = size;
+  const set = () => { box.style.fontSize = f + 'px'; };
+  set();
+  while (f > 22 && (s.offsetHeight > height + 2 || s.scrollWidth > maxW)) { f = Math.max(22, f * .96); set(); }
+  return s.offsetHeight;
+}
+const restart = (e, cls) => { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); };
+
+const pics = new Map(); // id -> data url; the state only carries the id
+let last = {}, shownVerdict = null, state = null, side = null;
+
+function render(s, fresh) {
+  state = s;
+  const v = s.verdict, isQ = !!s.q && (!s.k || s.k === 'q'), changed = s.qid !== last.qid || !!s.memo !== !!last.memo || (isQ && !last.q);
+  setPlate(v ? (v.type === 'correct' ? 'ok-' : 'no-') + (isQ ? s.g || 'buzzer' : 'plain') : isQ ? 'bg-' + (s.g || 'buzzer') : s.bg || 't-cup');
+  stage.classList.toggle('correct', !!v && v.type === 'correct');
+  stage.classList.toggle('wrong', !!v && v.type === 'wrong');
+  stage.classList.toggle('open', !!s.ans);
+  stage.classList.toggle('bare', !isQ);
+  $('q-layer').hidden = !isQ && !v;
+  if (!isQ) for (const x of ['ans', 'line', 'pic', 'opts']) $(x).hidden = true; $('vs-layer').hidden = s.k !== 'vs';
+  $('card').hidden = $('q').hidden = !isQ;
+
+  // pill: round and question number, then the verdict
+  const pill = $('pill');
+  pill.classList.toggle('spare', !!s.sp && !v);
+  if (v) { pill.innerHTML = v.type === 'correct' ? TICK : CROSS; pill.append(v.type === 'correct' ? 'إجابة صحيحة' : 'إجابة خاطئة'); }
+  else pill.textContent = (s.tag || (s.n ? 'سؤال ' + s.n : '')).replace(/\s*•\s*/g, '\u2002•\u2002');
+  pill.hidden = !v && !pill.textContent;
+
+  if (isQ) drawQuestion(s, changed);
+  if (s.k === 'vs') drawTeams(s);
+
+  const id = v ? v.id : null;
+  if (v && id !== shownVerdict && fresh) restart(stage, 'hit');
+  if (!v) stage.classList.remove('hit');
+  shownVerdict = id; last = s;
+}
+
+function drawQuestion(s, changed) {
+  const ans = s.ans && s.ans.text && !s.c, open = !!ans, pic = $('pic'), src = pics.get(s.p), z = s.sz || [], big = (s.ar === false || s.q.length < 200) ? 100 : 80;
+  $('lt').textContent = s.g === 'letters' ? s.lt || '' : '';
+  const opts = s.c && s.c.length;
+  // heights available for the question, exactly where the deck has them
+  const rect = s.p && (open ? s.ra : s.rq);
+  const top = 395, bottom = open ? 690 : 890;
+  if (!s.p && !opts) put($('q'), s.q, (open ? z[1] : z[0]) || big, open ? 398 : 376, open ? 285 : 500);
+  else if (opts) {
+    const h = put($('q'), s.q, z[0] || 76, top, 210);
+    $('q').style.height = h + 'px'; drawOptions(s, top + h + 14, 890);
+  } else {
+    const h = put($('q'), s.q, (open ? z[1] : z[0]) || (open ? 66 : 80), top, rect ? Math.max(60, rect[1] - top - 2 + (z[+open] ? 34 : 0)) // the deck lets the last line's empty half touch the picture
+      : open ? 130 : 210);
+    $('q').style.height = h + 'px';
+    const r = rect || [230, top + h + 12, 1460, bottom - top - h - 14];
+    Object.assign(pic.style, { left: r[0] + 'px', top: r[1] + 'px', width: r[2] + 'px', height: r[3] + 'px' });
+  }
+  const showPic = !!s.p && (!open || s.ra !== 0);
+  if (s.p && !showPic) { put($('q'), s.q, z[1] || 80, 398, 285); }
+  if (showPic && src && pic.src !== src) pic.src = src;
+  if (s.p && !src && side) side.need(s.p);
+  pic.hidden = !showPic || !src; $('opts').hidden = !opts;
+
+  const was = !$('ans').hidden;
+  $('ans').hidden = $('line').hidden = !open;
+  if (open) {
+    const box = $('ans'), text = 'الإجابة: ' + s.ans.text;
+    const h = put(box, text, z[2] || 100, 716, 180); box.style.height = Math.max(140, h) + 'px';
+    if (s.ay && h < 150) box.style.top = Math.min(s.ay, 826) - 70 + 'px'; // where this slide has it
+    if (!was && !changed) { restart(box, 'in'); restart($('line'), 'in'); }
+  } else { $('ans').classList.remove('in'); $('line').classList.remove('in'); }
+  if (changed) { restart($('q'), 'in'); if (showPic) restart(pic, 'in'); }
+}
+
+function drawOptions(s, top, bottom) {
+  const o = $('opts');
+  o.dir = s.ar === false ? 'ltr' : 'rtl'; o.style.top = top + 'px'; o.style.height = bottom - top + 'px';
+  o.replaceChildren(...s.c.map((text, i) => {
+    const el = document.createElement('div'), b = document.createElement('b'), t = document.createElement('span');
+    const right = s.ans && s.ans.i === i, picked = s.pick === i;
+    el.className = 'opt' + (right ? ' right' : '') + (picked ? ' picked' : '');
+    if (right) b.innerHTML = TICK; else if (s.ans && picked) b.innerHTML = CROSS; else b.textContent = (s.ar === false ? 'ABCDEF' : 'أبجدهو')[i];
+    t.dir = 'auto'; t.textContent = text; el.append(b, t); return el;
+  }));
+  let f = 46;
+  o.hidden = false;
+  while (f > 20 && o.scrollHeight > o.clientHeight + 1) { f *= .95; for (const e of o.children) { e.style.fontSize = f + 'px'; e.style.minHeight = f * 2 + 'px'; e.style.paddingBlock = f * .2 + 'px'; } }
+}
+
+function drawTeams(s) {
+  // right box first, as in the deck
+  const small = s.bg === 'vs-marathon', at = small ? [[1580, 395, 390, 300], [329, 395, 390, 300]] : [[1383, 582, 560, 380], [527, 582, 560, 380]];
+  [...$('vs-layer').children].forEach((box, i) => {
+    const [cx, cy, w, h] = at[i], n = (s.nm || [])[i] || ['', ''], [b, d] = box.children;
+    Object.assign(box.style, { left: cx - w / 2 + 'px', width: w + 'px', top: cy - h / 2 + 'px', height: h + 'px' });
+    b.textContent = small ? '' : n[0]; d.textContent = n[1];
+    for (const [e, size] of [[b, 80], [d, small ? 46 : 42]]) {
+      let f = size; e.style.whiteSpace = 'nowrap'; e.style.fontSize = f + 'px';
+      while (f > 26 && e.scrollWidth > w) { f *= .95; e.style.fontSize = f + 'px'; }
+      if (e.scrollWidth > w) e.style.whiteSpace = 'normal';
+    }
+  });
+}
+
+Cup.fonts().then(() => state && render(state, false));
+
+if (PREVIEW) {
+  addEventListener('message', (e) => { if (e.source === parent && e.origin === location.origin) { if (e.data.pic) pics.set(e.data.s.p, e.data.pic); render(e.data.s, e.data.fresh); } });
+  parent.postMessage('preview-ready', location.origin);
+} else {
+  render({ v: 0 }, false);
+  const key = Cup.getKey(false);
+  if (!key) {
+    $('note').hidden = false;
+    $('note').textContent = 'افتح شاشة الجمهور من الرابط اللي بصفحة الكنترول';
+  } else {
+    side = Cup.listen('screen', key, { onState: render, onPic(id, p) {
+      if (!/^data:image\//.test(p)) return;
+      if (pics.size > 60) pics.delete(pics.keys().next().value);
+      pics.set(id, p); new Image().src = p; // decode it now
+      if (state && state.p === id) render(state, false);
+    } });
+    let t;
+    const full = () => !!document.fullscreenElement || innerHeight >= screen.height - 2;
+    const hint = () => {
+      document.body.classList.remove('still');
+      $('note').hidden = full(); $('note').textContent = 'اكبس على الشاشة لملء العرض';
+      clearTimeout(t); t = setTimeout(() => { $('note').hidden = true; document.body.classList.add('still'); }, 3000);
+    };
+    addEventListener('mousemove', hint); document.addEventListener('fullscreenchange', hint); hint();
+    addEventListener('click', () => { document.documentElement.requestFullscreen?.().catch(() => {}); Cup.keepAwake(); });
+    Cup.keepAwake();
+  }
+  // fetch every slide background now, so nothing loads in front of the audience
+  addEventListener('load', () => setTimeout(() => PLATES.forEach(plate), 800));
+}
+</script>
+</body>
+</html>

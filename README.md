@@ -1,8 +1,19 @@
-﻿# VAR · Sound
+# ITEEE CUP IV: question screen
 
-Two-sided signal page for a live competition: the VAR taps correct / wrong, the sound operator's screen flashes green / red and plays the cue.
+Three pages for a live competition, linked in real time.
 
-- **Online (GitHub Pages):** open the page, copy the two links (they share a room code) and send one to each side. Works from any network.
-- **Offline (same Wi-Fi):** `node server.js`, then open `/var` and `/sound` on the address it prints.
+| Page | Who | What |
+| --- | --- | --- |
+| `var.html` | Control | Edits the questions, picks what is on the screen, presses correct / wrong |
+| `screen.html` | Audience | The question, then a green or red curtain with the right answer |
+| `sound.html` | Sound operator | Standby, then a full-screen correct / wrong and the cue |
 
-Custom cues: drop `correct.mp3` and `wrong.mp3` into `sounds/`.
+**Online:** open `var.html`, press "الروابط" and send each side its link. Works from any network.
+
+**Offline:** `node server.js` (or `start.bat`), open `http://localhost:5050/var` and hand out the links it shows on the same Wi-Fi.
+
+**Links and questions.** The control page makes a secret key and puts it in the links it hands out; messages are encrypted with it. The pages here do nothing without that link. Questions are stored only in the control browser, and move between computers as a JSON file. This repo is public, so do not commit questions, answers or links to it.
+
+**Look.** `img/` holds the slide backgrounds from the cup's deck (`bg-*` question, `ok-*` correct, `no-*` wrong, `vs-*` teams, `t-*` titles). Text is live, so every question can be edited. The deck's font, Codec Pro, is a paid face and is not here: it is used if the computer has it, otherwise Alexandria (`fonts/`, SIL Open Font License 1.1, https://fonts.google.com/specimen/Alexandria).
+
+**Custom cues:** add `sounds/correct.mp3` and `sounds/wrong.mp3`.
