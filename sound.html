@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>VAR · Sound</title>
+<style>
+  :root {
+    --bg: #000; --panel: #0d0d0d; --line: #232323; --text: #f2f2f2; --dim: #8a8a8a;
+    --ok: #12c25a; --ok-deep: #06371b; --no: #ef3340; --no-deep: #45090e;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", Tahoma, "Noto Sans Arabic", system-ui, sans-serif;
+    overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: manipulation;
+  }
+  .screen { display: none; height: 100dvh; flex-direction: column; }
+  .screen.on { display: flex; }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+
+  /* top bar */
+  .bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--dim);
+  }
+  .bar b { color: var(--text); font-weight: 600; letter-spacing: .04em; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--no); flex: none; }
+  .dot.up { background: var(--ok); }
+  .ghost { background: none; color: var(--dim); padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+
+  /* role picker */
+  #pick { align-items: center; justify-content: center; gap: 14px; padding: 24px; overflow-y: auto; }
+  #pick h1 { font-size: 20px; font-weight: 600; margin: 0 0 8px; color: var(--dim); }
+  .card {
+    width: min(440px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+    overflow: hidden;
+  }
+  .card a {
+    display: block; padding: 24px 20px; text-align: center; text-decoration: none;
+    color: var(--text); font-size: 26px; font-weight: 700;
+  }
+  .card a small { display: block; font-size: 14px; font-weight: 400; color: var(--dim); margin-top: 6px; }
+  .card button {
+    display: block; width: 100%; padding: 12px; background: none; border-top: 1px solid var(--line);
+    color: var(--dim); font-size: 14px;
+  }
+  .card button.done { color: var(--ok); }
+  #pick p { color: var(--dim); font-size: 13px; margin: 6px 0 0; text-align: center; max-width: 440px; line-height: 1.7; }
+
+  /* VAR */
+  .pads { flex: 1; display: grid; grid-template-rows: 1fr 1fr; gap: 12px; padding: 12px; min-height: 0; }
+  @media (orientation: landscape) { .pads { grid-template-rows: none; grid-template-columns: 1fr 1fr; } }
+  .pad {
+    border-radius: 22px; font-size: clamp(44px, 13vw, 110px); font-weight: 800;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    transition: transform .08s, filter .15s;
+  }
+  .pad span { font-size: .38em; font-weight: 600; opacity: .85; }
+  .pad.ok { background: var(--ok); color: #00210d; }
+  .pad.no { background: var(--no); color: #fff; }
+  .pad:active { transform: scale(.97); }
+  .pads.busy .pad { filter: grayscale(.7) brightness(.45); pointer-events: none; }
+  .status {
+    padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line);
+    text-align: center; font-size: 17px; min-height: 54px; color: var(--dim);
+  }
+  .status.good { color: var(--ok); } .status.bad { color: var(--no); }
+
+  /* Sound */
+  #stage {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2vh; text-align: center; transition: background .12s; min-height: 0;
+  }
+  #stage .mark { font-size: clamp(120px, 38vh, 420px); line-height: 1; font-weight: 800; }
+  #stage .word { font-size: clamp(40px, 12vh, 150px); font-weight: 800; }
+  #stage.idle .mark { font-size: clamp(60px, 14vh, 140px); color: #2a2a2a; }
+  #stage.idle .word { font-size: clamp(20px, 4vh, 34px); font-weight: 500; color: var(--dim); }
+  #stage.correct { background: var(--ok); color: #00210d; }
+  #stage.wrong { background: var(--no); color: #fff; }
+  #stage.flash { animation: flash .45s steps(1) 2; }
+  @keyframes flash { 50% { filter: brightness(1.9); } }
+  .foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line);
+    font-size: 14px; color: var(--dim);
+  }
+  #log { display: flex; gap: 6px; direction: ltr; overflow: hidden; }
+  #log i { font-style: normal; padding: 3px 8px; border-radius: 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
+  #log i.correct { background: var(--ok-deep); color: var(--ok); }
+  #log i.wrong { background: var(--no-deep); color: #ff7b84; }
+  label.tog { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+  label.tog input { width: 18px; height: 18px; accent-color: var(--ok); }
+
+  #gate {
+    position: fixed; inset: 0; background: rgba(0,0,0,.94); display: none;
+    align-items: center; justify-content: center; flex-direction: column; gap: 14px; z-index: 5; padding: 24px; text-align: center;
+  }
+  #gate.on { display: flex; }
+  #gate button { background: var(--text); color: #000; font-size: 24px; font-weight: 700; padding: 20px 44px; border-radius: 14px; }
+  #gate p { color: var(--dim); margin: 0; font-size: 15px; }
+</style>
+</head>
+<body>
+
+<!-- Role picker -->
+<section class="screen" id="pick">
+  <h1>اختر الطرف</h1>
+  <div class="card">
+    <a id="aVar" href="#">الـ VAR<small>يكبس صح أو غلط</small></a>
+    <button data-copy="aVar">انسخ رابط الـ VAR</button>
+  </div>
+  <div class="card">
+    <a id="aSound" href="#">مسؤول الصوت<small>تطلعله الإشارة</small></a>
+    <button data-copy="aSound">انسخ رابط مسؤول الصوت</button>
+  </div>
+  <p id="pickNote"></p>
+</section>
+
+<!-- VAR -->
+<section class="screen" id="var">
+  <div class="bar">
+    <b>VAR</b>
+    <span class="pill"><span class="dot" id="vDot"></span><span id="vConn">جاري الاتصال…</span></span>
+  </div>
+  <div class="pads" id="pads">
+    <button class="pad ok" data-type="correct">✓<span>صح</span></button>
+    <button class="pad no" data-type="wrong">✗<span>غلط</span></button>
+  </div>
+  <div class="status" id="vStatus">اكبس صح أو غلط</div>
+</section>
+
+<!-- Sound operator -->
+<section class="screen" id="sound">
+  <div class="bar">
+    <b>SOUND</b>
+    <span class="pill"><span class="dot" id="sDot"></span><span id="sConn">جاري الاتصال…</span></span>
+  </div>
+  <div id="stage" class="idle">
+    <div class="mark" id="mark">●</div>
+    <div class="word" id="word">بانتظار الـ VAR</div>
+  </div>
+  <div class="foot">
+    <label class="tog"><input type="checkbox" id="auto" checked> تشغيل الصوت تلقائياً</label>
+    <div id="log"></div>
+    <span>
+      <button class="ghost" data-test="correct">جرّب صح</button>
+      <button class="ghost" data-test="wrong">جرّب غلط</button>
+    </span>
+  </div>
+  <div id="gate" class="on">
+    <button id="go">ابدأ</button>
+    <p>كبسة وحدة عشان المتصفح يسمح بالصوت وتضل الشاشة شغّالة</p>
+  </div>
+</section>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const qs = new URLSearchParams(location.search);
+const role = /\/var(\.html)?$/.test(location.pathname) ? 'var' : /\/sound(\.html)?$/.test(location.pathname) ? 'sound'
+  : ['var', 'sound'].includes(qs.get('r')) ? qs.get('r') : null;
+const other = role === 'var' ? 'sound' : 'var';
+
+// Two ways to carry the signal:
+//  - LOCAL: the page is served by server.js on the same Wi-Fi (works with no internet)
+//  - ONLINE: static hosting (GitHub Pages) -> relay through public MQTT brokers, paired by a room code in the link
+const ONLINE = !!qs.get('room') || /github\.io$/.test(location.hostname) || location.protocol === 'file:';
+// one fixed room so each side has one simple link; ?room=xxx overrides it for a second parallel setup
+let room = (qs.get('room') || 'cup4k7r2m9xq').replace(/[^a-z0-9]/gi, '').slice(0, 24);
+const BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
+
+$(role || 'pick').classList.add('on');
+
+/* ---------- role picker ---------- */
+if (!role) {
+  const base = location.origin + location.pathname.replace(/[^/]*$/, '');
+  const extra = qs.get('room') ? '?room=' + room : '';
+  const link = (r) => ONLINE ? base + r + '.html' + extra : location.origin + '/' + r;
+  $('aVar').href = link('var'); $('aSound').href = link('sound');
+  $('pickNote').textContent = ONLINE
+    ? 'ابعت كل رابط لصاحبه — بيشتغلوا من أي نت، مش لازم نفس الشبكة.'
+    : 'الجهازين لازم يكونوا على نفس الواي فاي.';
+  document.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
+    const url = $(b.dataset.copy).href;
+    try { await navigator.clipboard.writeText(url); } catch { prompt('انسخ الرابط', url); }
+    b.textContent = 'انتسخ ✓'; b.classList.add('done');
+  }));
+}
+
+/* ---------- transport ---------- */
+// link.send(type) -> Promise<boolean delivered>;  handlers: onSignal(sig), onPeer(bool), onLink(bool)
+function openLink({ onSignal, onPeer, onLink }) {
+  if (!ONLINE) {
+    const es = new EventSource('/events?role=' + role);
+    es.onopen = () => onLink(true);
+    es.onerror = () => onLink(false);
+    es.addEventListener('signal', (e) => onSignal(JSON.parse(e.data)));
+    es.addEventListener('presence', (e) => onPeer(JSON.parse(e.data)[other] > 0));
+    return {
+      async send(type) {
+        const r = await fetch('/signal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type }) });
+        return (await r.json()).delivered > 0;
+      },
+    };
+  }
+
+  // Minimal MQTT 3.1.1 client over WebSocket (connect / subscribe / publish QoS0 / ping / last-will).
+  function mqtt(url, { id, will, onUp, onDown, onMsg }) {
+    const enc = new TextEncoder(), dec = new TextDecoder();
+    const str = (s) => { const b = enc.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
+    const pkt = (head, body) => {
+      const len = []; let n = body.length;
+      do { const d = n % 128; n = Math.floor(n / 128); len.push(n ? d | 128 : d); } while (n);
+      return new Uint8Array([head, ...len, ...body]);
+    };
+    let ws, ping, buf = [];
+    const subs = [];
+    function open() {
+      try { ws = new WebSocket(url, 'mqtt'); } catch { setTimeout(open, 2000); return; }
+      ws.binaryType = 'arraybuffer'; buf = [];
+      ws.onopen = () => ws.send(pkt(0x10, [...str('MQTT'), 4, 0x26, 0, 30, ...str(id), ...str(will.topic), ...str(will.msg)]));
+      ws.onmessage = (e) => {
+        buf.push(...new Uint8Array(e.data));
+        for (;;) {
+          if (buf.length < 2) return;
+          let i = 1, len = 0, mul = 1, d;
+          do { if (i >= buf.length) return; d = buf[i++]; len += (d & 127) * mul; mul *= 128; } while (d & 128);
+          if (buf.length < i + len) return;
+          const type = buf[0] >> 4, body = buf.slice(i, i + len); buf = buf.slice(i + len);
+          if (type === 2) {
+            if (body[1] !== 0) { ws.close(); return; }
+            subs.forEach((t, k) => ws.send(pkt(0x82, [0, k + 1, ...str(t), 0])));
+            clearInterval(ping);
+            ping = setInterval(() => ws.readyState === 1 && ws.send(pkt(0xc0, [])), 20000);
+            onUp();
+          } else if (type === 3) {
+            const tl = (body[0] << 8) | body[1];
+            onMsg(dec.decode(new Uint8Array(body.slice(2, 2 + tl))), dec.decode(new Uint8Array(body.slice(2 + tl))));
+          }
+        }
+      };
+      ws.onclose = () => { clearInterval(ping); onDown(); setTimeout(open, 1000); };
+      ws.onerror = () => {};
+    }
+    open();
+    return {
+      sub(t) { subs.push(t); },
+      pub(t, msg, retain) { if (!ws || ws.readyState !== 1) return false; ws.send(pkt(retain ? 0x31 : 0x30, [...str(t), ...enc.encode(msg)])); return true; },
+    };
+  }
+
+  // Connected to two independent public brokers at once: every message goes through both,
+  // duplicates are dropped by id — if one broker is down or blocked the other still carries it.
+  const base = 'varsound/' + room + '/';
+  const me = role + Math.random().toString(36).slice(2, 10);
+  const waiting = new Map(); // signal id -> resolve(delivered)
+  const seen = new Set();
+  const upAt = BROKERS.map(() => false), peerAt = BROKERS.map(() => false);
+  const refresh = () => { onLink(upAt.some(Boolean)); onPeer(peerAt.some(Boolean)); };
+  const all = (t, m, retain) => conns.map((c) => c.pub(base + t, m, retain)).some(Boolean);
+
+  const conns = BROKERS.map((url, n) => {
+    const c = mqtt(url, {
+      id: me + n,
+      will: { topic: base + 'here/' + role, msg: '0' },
+      onUp() { upAt[n] = true; c.pub(base + 'here/' + role, '1', true); c.pub(base + 'hello', role); refresh(); },
+      onDown() { upAt[n] = false; peerAt[n] = false; refresh(); },
+      onMsg(topic, msg) {
+        const t = topic.slice(base.length);
+        if (t === 'here/' + other) { peerAt[n] = msg === '1'; refresh(); }
+        else if (t === 'hello' && msg === other) { peerAt[n] = true; c.pub(base + 'here/' + role, '1', true); refresh(); }
+        else if (t === 'sig' && role === 'sound') {
+          let m; try { m = JSON.parse(msg); } catch { return; }
+          c.pub(base + 'ack', m.id);
+          if (seen.has(m.id)) return;
+          seen.add(m.id); onSignal(m);
+        } else if (t === 'ack' && waiting.has(msg)) { waiting.get(msg)(true); waiting.delete(msg); }
+      },
+    });
+    c.sub(base + 'here/' + other); c.sub(base + 'hello'); c.sub(base + (role === 'sound' ? 'sig' : 'ack'));
+    return c;
+  });
+
+  return {
+    async send(type) {
+      const id = Math.random().toString(36).slice(2, 10);
+      const acked = new Promise((res) => { waiting.set(id, res); setTimeout(() => { waiting.delete(id); res(false); }, 3000); });
+      if (!all('sig', JSON.stringify({ type, id }))) throw new Error('offline');
+      return acked;
+    },
+  };
+}
+
+/* ---------- VAR ---------- */
+if (role === 'var') {
+  const pads = $('pads'), status = $('vStatus');
+  let up = false;
+  const paint = (peer) => {
+    $('vDot').classList.toggle('up', up && peer);
+    $('vConn').textContent = !up ? 'انقطع الاتصال — جاري إعادة المحاولة' : peer ? 'مسؤول الصوت متصل' : 'مسؤول الصوت مش متصل';
+  };
+  let peerUp = false;
+  const link = openLink({
+    onSignal() {},
+    onPeer(p) { peerUp = p; paint(p); },
+    onLink(u) { up = u; paint(peerUp); },
+  });
+
+  const say = (text, cls) => { status.textContent = text; status.className = 'status ' + (cls || ''); };
+
+  pads.addEventListener('click', async (e) => {
+    const btn = e.target.closest('.pad');
+    if (!btn || pads.classList.contains('busy')) return;
+    const type = btn.dataset.type, name = type === 'correct' ? 'صح ✓' : 'غلط ✗';
+    pads.classList.add('busy');               // lock 1.5s so a double tap can't fire twice
+    setTimeout(() => pads.classList.remove('busy'), 1500);
+    navigator.vibrate && navigator.vibrate(60);
+    say('جاري الإرسال…');
+    try {
+      if (await link.send(type)) say('وصلت: ' + name, 'good');
+      else say('انبعتت ' + name + ' بس مسؤول الصوت ما استلمها!', 'bad');
+    } catch {
+      say('ما انبعتت — في مشكلة بالاتصال', 'bad');
+      navigator.vibrate && navigator.vibrate([80, 60, 80]);
+    }
+  });
+}
+
+/* ---------- Sound operator ---------- */
+if (role === 'sound') {
+  const stage = $('stage'), mark = $('mark'), word = $('word'), log = $('log');
+  let ctx, timer, started = false;
+  const custom = {}; // custom audio files from the sounds/ folder, if present
+
+  for (const t of ['correct', 'wrong']) {
+    const src = 'sounds/' + t + '.mp3';
+    if (location.protocol !== 'file:') fetch(src, { method: 'HEAD' }).then((r) => {
+      if (r.ok) { custom[t] = new Audio(src); custom[t].preload = 'auto'; }
+    }).catch(() => {});
+  }
+
+  function tone(freq, start, dur, kind, gainTo) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = kind; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, ctx.currentTime + start);
+    g.gain.exponentialRampToValueAtTime(gainTo, ctx.currentTime + start + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + start + dur);
+    o.connect(g).connect(ctx.destination);
+    o.start(ctx.currentTime + start); o.stop(ctx.currentTime + start + dur + 0.05);
+  }
+
+  function play(type) {
+    if (!$('auto').checked || !started) return;
+    if (custom[type]) { custom[type].currentTime = 0; custom[type].play().catch(() => {}); return; }
+    if (ctx.state === 'suspended') ctx.resume();
+    if (type === 'correct') { tone(880, 0, .18, 'sine', .5); tone(1318.5, .16, .5, 'sine', .5); }
+    else { tone(150, 0, .7, 'sawtooth', .35); tone(155, 0, .7, 'square', .2); }
+  }
+
+  function show(type) {
+    clearTimeout(timer);
+    stage.className = type;
+    void stage.offsetWidth; stage.classList.add('flash');
+    mark.textContent = type === 'correct' ? '✓' : '✗';
+    word.textContent = type === 'correct' ? 'صح' : 'غلط';
+    timer = setTimeout(idle, 6000);
+  }
+  function idle() { stage.className = 'idle'; mark.textContent = '●'; word.textContent = 'بانتظار الـ VAR'; }
+
+  function onSignal(s, test) {
+    if (s.type !== 'correct' && s.type !== 'wrong') return idle();
+    show(s.type); play(s.type);
+    if (test) return;
+    const i = document.createElement('i');
+    i.className = s.type;
+    i.textContent = (s.type === 'correct' ? '✓ ' : '✗ ') + new Date().toLocaleTimeString('en-GB');
+    log.prepend(i);
+    while (log.children.length > 5) log.lastChild.remove();
+  }
+
+  let up = false, peerUp = false;
+  const paint = () => {
+    $('sDot').classList.toggle('up', up && (peerUp || ONLINE));
+    $('sConn').textContent = !up ? 'انقطع الاتصال — جاري إعادة المحاولة' : peerUp ? 'الـ VAR متصل' : ONLINE ? 'متصل — بانتظار الـ VAR' : 'الـ VAR مش متصل';
+  };
+  openLink({
+    onSignal,
+    onPeer(p) { peerUp = p; paint(); },
+    onLink(u) { up = u; paint(); },
+  });
+
+  document.querySelectorAll('[data-test]').forEach((b) =>
+    b.addEventListener('click', () => onSignal({ type: b.dataset.test }, true)));
+
+  async function wake() { try { await navigator.wakeLock.request('screen'); } catch {} }
+  document.addEventListener('visibilitychange', () => { if (started && document.visibilityState === 'visible') wake(); });
+
+  $('go').addEventListener('click', () => {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    ctx.resume();
+    for (const a of Object.values(custom)) { a.muted = true; a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; }); }
+    started = true; wake();
+    $('gate').classList.remove('on');
+  });
+}
+</script>
+</body>
+</html>
