@@ -67,8 +67,9 @@
   #card .none { color: var(--dim); } #card .memo { margin-bottom: 10px; color: var(--amber); font-weight: 700; }
   #show { min-height: 58px; font-size: 19px; font-weight: 800; }
   #live { grid-area: live; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
-  #frame { flex: 1; min-height: 0; display: grid; place-items: center; container-type: size; }
-  #frame iframe { border: 0; border-radius: 10px; background: #000; width: min(100cqw, 177.78cqh); aspect-ratio: 16 / 9; pointer-events: none; }
+  #frame, #pframe { flex: 1; min-height: 0; display: grid; place-items: center; container-type: size; }
+  #frame iframe { box-shadow: 0 0 0 3px var(--amber); } /* the amber one is what the audience sees */
+  #frame iframe, #pframe iframe { border: 0; border-radius: 10px; background: #000; width: min(100cqw, 177.78cqh); aspect-ratio: 16 / 9; pointer-events: none; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .row .btn { flex: 1; }
   #team { font-size: 15px; }
@@ -107,6 +108,7 @@
   #toast button { background: none; color: #8a4b00; font-weight: 800; text-decoration: underline; padding: 6px; }
   #listClose { display: none; }
 
+  @media (min-width: 901px) { #card { flex: none; max-height: 45%; padding: 9px 16px; } #card .dup { display: none; } #card .ans:first-child, #card .dup + .ans, #card .dup + .none { margin-top: 0; } #card .q { font-size: 17px; } #card .memo { margin-bottom: 4px; font-size: 14px; } #card .ans { margin-top: 4px; text-align: right; } }
   @media (max-height: 700px) and (min-width: 901px) { main { gap: 10px; padding-top: 8px; grid-template-rows: minmax(0, 1fr) minmax(96px, 21vh) auto; } }
 
   /* phone or small tablet: one column, verdict under the thumb, list slides over */
@@ -117,7 +119,7 @@
     #openList { display: inline-flex; } #bar .end { margin-inline-start: 0; flex: 1 1 100%; order: -1; } #bar .end .btn { flex: 1; }
     #side { position: fixed; inset: 0; z-index: 10; display: none; } #side.on { display: flex; } #listClose { display: inline-flex; }
     main { grid-template: "pick" minmax(0, 1fr) "live" auto "pads" minmax(120px, 24vh) "say" auto / minmax(0, 1fr); gap: 10px; padding: 10px 12px; }
-    #frame, #live .head { display: none; }
+    #frame, #pframe, #live .head { display: none; }
     #card .q { font-size: 19px; }
     kbd { display: none; }
     .pad { font-size: min(11vw, 7vh); padding: 0 8px; }
@@ -141,6 +143,7 @@
 <main>
   <section id="pick">
     <div class="head"><h2 id="selHead">السؤال المختار</h2><div><button class="btn" id="prev">السابق</button><button class="btn" id="next">التالي</button><button class="btn" id="edit">عدّل</button></div></div>
+    <div id="pframe"></div>
     <div id="card"></div>
     <button class="btn go" id="show">اعرض السؤال <kbd>Enter</kbd></button>
   </section>
@@ -228,8 +231,8 @@ const clean = (x) => {
   if (['correct', 'wrong', 'shown'].includes(x.mark)) q.mark = x.mark;
   return q;
 };
-let list = readJson('cup_q', null) || readJson('vs_q', []).map(clean); // vs_q: questions typed in the first version
-let sel = Cup.store.get('cup_sel') || (list[0] && list[0].id);
+let list = (readJson('cup_q', null) || readJson('vs_q', []).map(clean)).filter((x) => x.k !== 't'); // the show starts at the two teams; // vs_q: questions typed in the first version
+let sel = Cup.store.get('cup_sel'); if (!list.some((x) => x.id === sel)) sel = list[0] && list[0].id;
 const BLANK = { k: null, bg: null, nm: null, qid: null, n: 0, tag: null, sp: 0, g: null, lt: null, q: '', ar: true, c: null, sz: null, p: null, rq: null, ra: null, ay: null, memo: null, ans: null, pick: null, verdict: null };
 let live = { v: 0, ...BLANK, ...readJson('cup_live', {}) };
 let liveQ = readJson('cup_liveq', null); // full copy of the question on screen, answer included; never sent
@@ -376,11 +379,23 @@ function paintPeers() {
 setInterval(paintPeers, 2000);
 
 /* ---------- drawing ---------- */
-let frame;
-addEventListener('message', (e) => { if (frame && e.source === frame.contentWindow && e.data === 'preview-ready') preview(); });
+let frame, pframe, pshown = '';
+addEventListener('message', (e) => {
+  if (e.data !== 'preview-ready') return;
+  if (frame && e.source === frame.contentWindow) preview();
+  if (pframe && e.source === pframe.contentWindow) { pshown = ''; previewSel(); }
+});
+// the selected slide, exactly as the audience would get it
+function previewSel() {
+  if (!pframe || !pframe.contentWindow) return;
+  const q = cur(), s = q ? slide(q, !!q.m) : BLANK, key = JSON.stringify({ ...s, memo: !!s.memo });
+  if (key === pshown) return;
+  pshown = key; pframe.contentWindow.postMessage({ s, fresh: false, pic: s.p ? q.p : null }, location.origin);
+}
 const preview = () => frame && frame.contentWindow && frame.contentWindow.postMessage({ s: live, fresh, pic: live.p && liveQ ? liveQ.p : null }, location.origin);
 if (matchMedia('(min-width: 901px)').matches) {
   frame = el('iframe'); frame.title = 'معاينة شاشة الجمهور'; frame.tabIndex = -1; frame.src = 'screen.html?preview=1'; $('frame').append(frame);
+  pframe = el('iframe'); pframe.title = 'معاينة السلايد المختار'; pframe.tabIndex = -1; pframe.src = 'screen.html?preview=1'; $('pframe').append(pframe);
 }
 
 function paintList() {
@@ -419,14 +434,15 @@ function paint() {
   $('show').firstChild.textContent = !q || live.qid !== q.id || !(live.q || live.k) ? (q && q.k ? 'اعرض السلايد ' : 'اعرض السؤال ') : live.memo ? 'خبّي الصورة واعرض السؤال ' : 'اعرضه من جديد ';
   if (!q) card.replaceChildren(el('p', 'none', 'اختار سؤال من القائمة.'));
   else {
-    const t = el('div', 'q', q.q); t.dir = 'auto';
+    const t = el('div', q.m ? 'q' : 'q dup', q.q); t.dir = 'auto';
     card.replaceChildren(t);
-    if (q.m) card.prepend(el('div', 'memo', 'سؤال ذاكرة: الصورة بتطلع ' + q.m.t + ' ثواني وبتختفي لحالها، وبعدها بيطلع السؤال'));
+    if (q.m) card.prepend(el('div', 'memo', 'الصورة ' + q.m.t + ' ثواني وبتختفي لحالها، وبعدها السؤال:'));
     if (q.c) { const ol = el('ol'); ol.append(...q.c.map((c, k) => { const li = el('li', k === q.i ? 'right' : '', letter(q, k) + ') ' + c + (k === q.i ? ' ✓' : '')); li.dir = 'auto'; return li; })); card.append(ol); }
-    else if (q.nm) card.append(...q.nm.map((n) => el('div', 'ans', n.filter(Boolean).join('، ') || 'بدون اسم')));
+    else if (q.nm) card.append(...q.nm.map((n) => el('div', 'ans dup', n.filter(Boolean).join('، ') || 'بدون اسم')), el('div', 'none', 'لتكتب أسماء الفرق والدكاترة اكبس "عدّل"'));
     else if (!q.k) { const a = el('div', q.a ? 'ans' : 'none', q.a || (q.g === 'auction' ? 'سؤال مزاد، ما إله جواب واحد' : 'بدون جواب. اكبس "عدّل" وأضفه.')); a.dir = 'auto'; card.append(a); }
   }
-  if (q && q.p) { const im = el('img'); im.src = q.p; im.alt = 'صورة السؤال'; card.append(im); }
+  if (q && q.p) { const im = el('img', 'dup'); im.src = q.p; im.alt = 'صورة السؤال'; card.append(im); }
+  previewSel();
   $('liveHead').textContent = 'على الشاشة هلأ: ' + (live.q ? live.tag || 'السؤال ' + live.n : live.k ? (liveQ ? liveQ.q : 'سلايد') : live.verdict ? (live.verdict.type === 'correct' ? 'صح' : 'غلط') : 'شعار الكأس');
   $('reveal').disabled = !live.q || !!live.ans;
   const team = $('team');

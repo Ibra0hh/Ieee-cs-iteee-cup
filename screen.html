@@ -113,8 +113,7 @@ function setPlate(name) {
   if (im.complete) swap(); else im.addEventListener('load', swap, { once: true });
 }
 ['t-cup', 'bg-buzzer', 'ok-buzzer', 'no-buzzer'].forEach(plate);
-const PLATES = ['ok-plain', 'no-plain', 'ok-auction', 'no-auction', 'ok-marathon', 'no-marathon', 'ok-letters', 'no-letters', 'bg-auction', 'bg-marathon', 'bg-letters', 'vs-buzzer-1', 'vs-buzzer-2', 'vs-buzzer-3', 'vs-auction-1', 'vs-auction-2', 'vs-marathon', 'vs-letters',
-  't-draw', 't-stages', 't-stage1', 't-buzzer', 't-break', 't-stage2', 't-kahoot', 't-final1', 't-final2', 't-letters', 't-closing', 't-winner', 't-first', 't-honor', 't-second', 't-third', 't-thanks'];
+const PLATES = ['vs-buzzer-1', 'vs-buzzer-2', 'vs-buzzer-3', 'ok-plain', 'no-plain'];
 
 /* ---------- text ---------- */
 // Put text in the box at the deck's size and shrink it until it fits, so a long question is never cut off.
