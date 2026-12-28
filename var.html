@@ -52,7 +52,7 @@
   #empty p { margin: 0; color: var(--dim); }
 
   /* selected question -> what is on the screen -> verdict */
-  main { grid-area: main; min-height: 0; display: grid; grid-template: "live pick" minmax(0, 1fr) "pads pads" minmax(130px, 26vh) "say say" auto / minmax(0, 1.12fr) minmax(0, 1fr); gap: 14px; padding: 14px 16px 10px; direction: ltr; }
+  main { grid-area: main; min-height: 0; display: grid; grid-template: "live pick" minmax(0, 1fr) "judge judge" auto / minmax(0, 1.12fr) minmax(0, 1fr); gap: 22px 14px; padding: 14px 16px 0; direction: ltr; }
   main > * { direction: rtl; min-width: 0; }
   h2 { margin: 0; font-size: 16px; font-weight: 700; color: var(--dim); }
   .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 42px; }
@@ -76,15 +76,20 @@
   #team .btn { flex: 0 1 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; display: inline-block; }
   #team .btn[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--amber); }
 
-  #pads { grid-area: pads; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-  .pad { border-radius: 16px; color: #fff; font-weight: 800; font-size: clamp(34px, 6.5vh, 64px); line-height: 1.2; display: flex; align-items: center; justify-content: center; gap: .35em; transition: transform .08s, filter .15s; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  /* the verdict: its own strip, and two presses (choose, then confirm) */
+  #judge { grid-area: judge; margin: 0 -16px; padding: 14px 16px; border-top: 3px solid var(--amber); background: #0d0000; display: grid; grid-template-columns: minmax(150px, 210px) minmax(0, 1fr); gap: 16px; align-items: center; }
+  #judge h2 { color: var(--cream); font-size: 19px; font-weight: 800; }
+  #pads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; height: clamp(88px, 17vh, 150px); }
+  .pad { position: relative; overflow: hidden; border-radius: 16px; color: #fff; font-weight: 800; font-size: clamp(34px, 6.5vh, 64px); line-height: 1.2; display: flex; align-items: center; justify-content: center; gap: .35em; transition: transform .08s, filter .15s; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
   .pad svg { width: .95em; height: .95em; }
   .pad kbd { font-size: .36em; padding: 2px 10px; }
   .pad.ok { background: var(--ok); } .pad.no { background: var(--no); }
   .pad:hover { filter: brightness(1.12); }
   .pad:active { transform: scale(.98); }
   .busy .pad { filter: saturate(.35) brightness(.6); }
-  #say { grid-area: say; text-align: center; font-weight: 700; min-height: 1.7em; color: var(--dim); }
+  .pad.armed { box-shadow: inset 0 0 0 6px var(--cream); } .pad.rest { opacity: .3; }
+  .pad.armed::after { content: ""; position: absolute; inset: auto 0 0 0; height: 12px; background: var(--cream); transform-origin: right; animation: left 4s linear forwards; } @keyframes left { to { transform: scaleX(0); } }
+  #say { font-weight: 700; font-size: 15px; line-height: 1.6; min-height: 3.2em; color: var(--dim); } #say.ask { color: var(--amber); }
   #say.good { color: var(--ok-soft); } #say.bad { color: var(--no-soft); }
 
   dialog { width: min(680px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; border: 0; border-radius: 16px; background: var(--panel); color: var(--cream); padding: 22px 24px; }
@@ -109,7 +114,7 @@
   #listClose { display: none; }
 
   @media (min-width: 901px) { #card { flex: none; max-height: 45%; padding: 9px 16px; } #card .dup { display: none; } #card .ans:first-child, #card .dup + .ans, #card .dup + .none { margin-top: 0; } #card .q { font-size: 17px; } #card .memo { margin-bottom: 4px; font-size: 14px; } #card .ans { margin-top: 4px; text-align: right; } }
-  @media (max-height: 700px) and (min-width: 901px) { main { gap: 10px; padding-top: 8px; grid-template-rows: minmax(0, 1fr) minmax(96px, 21vh) auto; } }
+  @media (max-height: 700px) and (min-width: 901px) { main { gap: 12px 14px; padding-top: 8px; } #judge { padding-block: 10px; } }
 
   /* phone or small tablet: one column, verdict under the thumb, list slides over */
   @media (max-width: 900px) {
@@ -118,7 +123,8 @@
     .peer { font-size: 14px; }
     #openList { display: inline-flex; } #bar .end { margin-inline-start: 0; flex: 1 1 100%; order: -1; } #bar .end .btn { flex: 1; }
     #side { position: fixed; inset: 0; z-index: 10; display: none; } #side.on { display: flex; } #listClose { display: inline-flex; }
-    main { grid-template: "pick" minmax(0, 1fr) "live" auto "pads" minmax(120px, 24vh) "say" auto / minmax(0, 1fr); gap: 10px; padding: 10px 12px; }
+    main { grid-template: "pick" minmax(0, 1fr) "live" auto "judge" auto / minmax(0, 1fr); gap: 14px; padding: 10px 12px 0; }
+    #judge { margin: 0 -12px; padding: 10px 12px 14px; grid-template-columns: minmax(0, 1fr); gap: 8px; } #judge > div:first-child { display: flex; align-items: baseline; gap: 12px; } #say { min-height: 1.6em; } #pads { gap: 18px; height: 15vh; }
     #frame, #pframe, #live .head { display: none; }
     #card .q { font-size: 19px; }
     kbd { display: none; }
@@ -157,11 +163,13 @@
     <div class="row"><button class="btn" id="reveal">اكشف الجواب بس <kbd>3</kbd></button><button class="btn" id="idle">شاشة الكأس <kbd>0</kbd></button></div>
   </section>
 
+  <section id="judge">
+  <div><h2>الحكم</h2><div id="say" role="status">كل حكم كبستين: اختار وأكّد</div></div>
   <div id="pads">
-    <button class="pad ok" data-type="correct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="square" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6.5"/></svg>صح <kbd>1</kbd></button>
-    <button class="pad no" data-type="wrong"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="square" aria-hidden="true"><path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/></svg>غلط <kbd>2</kbd></button>
+    <button class="pad ok" data-type="correct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="square" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6.5"/></svg><span>صح</span> <kbd>1</kbd></button>
+    <button class="pad no" data-type="wrong"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="square" aria-hidden="true"><path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/></svg><span>غلط</span> <kbd>2</kbd></button>
   </div>
-  <div id="say" role="status"></div>
+  </section>
 </main>
 
 <aside id="side" aria-label="الأسئلة">
@@ -310,6 +318,7 @@ function mcCard() {
 const keepLive = () => { Cup.store.set('cup_live', JSON.stringify(live)); Cup.store.set('cup_liveq', JSON.stringify(liveQ)); };
 let fresh = false;
 function push(patch) {
+  if (armed) arm(null);
   live = { ...live, ...patch, v: Math.max(Date.now(), live.v + 1) };
   net.publish();
   fresh = !!patch.verdict; preview(); fresh = false;
@@ -350,6 +359,24 @@ function reveal() {
   if (!live.q) return say('اعرض سؤال أول', 'bad');
   if (!answer()) return say('هاد السؤال ما إله جواب مكتوب', 'bad');
   push({ ...(live.memo ? slide(liveQ) : {}), ans: answer() }); say('الجواب على الشاشة');
+}
+// صح and غلط take two presses: the first chooses, the same one again confirms. The other one changes the choice.
+let armed = null, armedAt = 0, armT;
+const WORD = { correct: 'صح', wrong: 'غلط' };
+function arm(type) {
+  armed = type; armedAt = Date.now(); clearTimeout(armT);
+  if (type) armT = setTimeout(() => { arm(null); say('ما تأكدت، فما انحكم إشي'); }, 4000);
+  for (const b of document.querySelectorAll('.pad')) {
+    const me = b.dataset.type === type;
+    b.classList.toggle('armed', me); b.classList.toggle('rest', !!type && !me);
+    b.querySelector('span').textContent = (me ? 'أكّد ' : '') + WORD[b.dataset.type];
+  }
+}
+function judge(type) {
+  if (Date.now() < lockUntil) return;
+  if (armed !== type) { arm(type); return say('متأكد ' + WORD[type] + '؟ اكبسها كمان مرة', 'ask'); }
+  if (Date.now() - armedAt < 350) return; // an accidental double click is one press
+  arm(null); verdict(type);
 }
 let lockUntil = 0;
 function verdict(type) {
@@ -442,6 +469,7 @@ function paintList() {
 }
 function select(id) {
   if (at(id) < 0) return;
+  if (armed) { arm(null); say('ما تأكدت، فما انحكم إشي'); }
   sel = id; Cup.store.set('cup_sel', id); paint(); sendPic(cur(), true);
   const s = document.querySelector('#list .sel'); if (s) { s.style.scrollMarginTop = '44px'; s.scrollIntoView({ block: 'nearest' }); }
 }
@@ -578,7 +606,7 @@ $('add').onclick = () => edit(); $('edit').onclick = () => cur() && edit(cur());
 $('find').oninput = paintList;
 $('unmark').onclick = () => replaceList(list.map(({ mark, ...q }) => q), 'انمسحت العلامات'); // after a rehearsal
 $('openList').onclick = () => $('side').classList.add('on'); $('listClose').onclick = () => $('side').classList.remove('on');
-$('pads').onclick = (e) => { const b = e.target.closest('.pad'); if (b) verdict(b.dataset.type); };
+$('pads').onclick = (e) => { const b = e.target.closest('.pad'); if (b) judge(b.dataset.type); };
 // after a mouse click, give the keyboard back to the shortcuts
 addEventListener('click', (e) => { const a = document.activeElement; if (e.detail && a && a.matches('main button, #side button, #bar a, #bar button')) a.blur(); });
 addEventListener('keydown', (e) => {
@@ -586,7 +614,7 @@ addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target === $('find')) { const b = $('list').querySelector('button'); if (b) { b.click(); $('find').blur(); } }
     if (!(e.repeat && /^Arrow/.test(e.key)) || e.target.matches('input, textarea')) return;
   }
-  const act = { ArrowDown: () => move(1), ArrowUp: () => move(-1), Digit1: () => verdict('correct'), Numpad1: () => verdict('correct'), Digit2: () => verdict('wrong'), Numpad2: () => verdict('wrong'), Digit3: reveal, Numpad3: reveal, Digit0: idle, Numpad0: idle }[e.code]
+  const act = { ArrowDown: () => move(1), ArrowUp: () => move(-1), Digit1: () => judge('correct'), Numpad1: () => judge('correct'), Digit2: () => judge('wrong'), Numpad2: () => judge('wrong'), Escape: () => { if (armed) { arm(null); say('التغى، ما انحكم إشي'); } }, Digit3: reveal, Numpad3: reveal, Digit0: idle, Numpad0: idle }[e.code]
     || (e.key === 'Enter' && !e.target.closest('button, a') ? () => show() : null);
   if (act) { e.preventDefault(); act(); }
 });
