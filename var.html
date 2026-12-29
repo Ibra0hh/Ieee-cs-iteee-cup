@@ -363,14 +363,26 @@ function sendList() { const h = picId(JSON.stringify(judgeList())); if (h !== li
 // what the MC and the judge get: the question on the screen with its answer. It has its own topic, so the audience screen never receives it
 function mcCard() {
   const q = liveQ && liveQ.id === live.qid ? liveQ : null;
-  return { v: live.v, vr: live.vr, k: live.k, nm: live.nm, title: q && live.k ? q.q : '', tag: live.tag, sp: live.sp, q: live.q ? (q ? q.q : live.q) : '', a: live.q && q ? q.a : '', g: live.g, l: live.q && q && q.l || null, nt: live.q && q && q.nt || '', memo: !!live.memo, verdict: live.verdict ? live.verdict.type : null, qid: live.qid, c: live.q && q && q.c || null, mk: Object.fromEntries(list.filter((x) => x.mark).map((x) => [x.id, x.mark])) };
+  return { next: nextCard(), pn: nextAt, v: live.v, vr: live.vr, k: live.k, nm: live.nm, title: q && live.k ? q.q : '', tag: live.tag, sp: live.sp, q: live.q ? (q ? q.q : live.q) : '', a: live.q && q ? q.a : '', g: live.g, l: live.q && q && q.l || null, nt: live.q && q && q.nt || '', memo: !!live.memo, verdict: live.verdict ? live.verdict.type : null, qid: live.qid, c: live.q && q && q.c || null, mk: Object.fromEntries(list.filter((x) => x.mark).map((x) => [x.id, x.mark])) };
+}
+// the selected question goes to the MC ahead of time, marked as not on the screen yet. pn: when it was selected, so an older one never replaces it
+let nextAt = 0, nextKey = null, nextT;
+function nextCard() {
+  const q = cur();
+  if (!q || (live.qid === q.id && (live.q || live.k))) return null;
+  return { k: q.k || null, title: q.k ? q.q : '', nm: q.nm || null, tag: q.tag || '', sp: q.sp || 0, q: q.k ? '' : q.q, a: q.k ? '' : q.a, g: q.g || null, l: q.l || null, nt: q.nt || '', memo: !!q.m };
+}
+function newNext() { const h = JSON.stringify(nextCard()); if (h === nextKey) return false; nextKey = h; nextAt = Date.now(); return true; }
+function sendNext() { // the first one waits, so a page that just opened hears the current state before it says anything
+  const wait = nextKey === null ? 2500 : 150;
+  if (newNext()) { clearTimeout(nextT); nextT = setTimeout(() => net.publish(), wait); }
 }
 const keepLive = () => { Cup.store.set('cup_live', JSON.stringify(live)); Cup.store.set('cup_liveq', JSON.stringify(liveQ)); };
 let fresh = false;
 function push(patch) {
   pads.cancel();
   live = { ...live, vr: null, ...patch, v: Math.max(Date.now(), live.v + 1) };
-  net.publish();
+  newNext(); net.publish();
   fresh = !!patch.verdict; preview(); fresh = false;
   keepLive(); paint(); armMemo();
 }
@@ -599,6 +611,7 @@ function paint() {
     b.onclick = () => { push({ pick: live.pick === k ? null : k }); b.blur(); };
     return b;
   }));
+  sendNext();
 }
 
 /* ---------- edit one question ---------- */

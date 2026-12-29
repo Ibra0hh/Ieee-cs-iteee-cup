@@ -30,17 +30,28 @@
   .none { margin: 0; color: var(--dim); font-weight: 700; font-size: 24px; line-height: 1.7; }
   .v { padding: 8px 18px; border-radius: 18px; color: #fff; font-weight: 800; font-size: 26px; } .v.correct { background: var(--ok); } .v.wrong { background: var(--no); }
   .team { padding: 18px; border-radius: 22px; border: 3px solid var(--amber); background: var(--box); } .team b { display: block; font-size: 34px; line-height: 1.4; } .team span { font-size: 22px; }
+  /* the selected question, before the audience sees it: always in view under the one on the screen */
+  #lab { padding: 5px 16px; background: var(--ok); color: #fff; font-weight: 700; font-size: 15px; text-align: center; }
+  #next { flex: none; max-height: 36dvh; overflow-y: auto; padding: 9px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 3px dashed var(--amber); background: var(--panel); text-align: center; }
+  .two main { gap: 10px; padding-block: 12px; } .two main .q { font-size: clamp(20px, 5.4vw, 30px); } .two main .a { padding: 8px 16px 12px; } .two main .a strong { font-size: clamp(26px, 7.2vw, 44px); }
+  #next .nh { color: var(--amber); font-weight: 700; font-size: 14px; line-height: 1.6; }
+  #next .q { font-size: 19px; line-height: 1.5; }
+  #next strong { display: block; margin-top: 4px; color: var(--ok-soft); font-weight: 800; font-size: 25px; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; }
+  #next p { margin: 2px 0 0; font-size: 15px; line-height: 1.6; } #next p.q { font-size: 19px; }
+  #next ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin: 6px 0 0; padding: 0; list-style: none; } #next li { padding: 1px 9px; border-radius: 8px; background: var(--raise); font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
 </style>
 </head>
 <body class="curtain">
 <div class="bar"><b>MC</b><span class="link" id="link">الكنترول مش متصل</span></div>
+<div id="lab" hidden>على شاشة الجمهور هلأ</div>
 <main id="m"></main>
+<section id="next" hidden></section>
 
 <script src="link.js?v=9"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text !== undefined) { e.textContent = text; e.dir = 'auto'; } return e; };
-let v = -1, drawn = '';
+let v = -1, pn = 0, drawn = '', drawnNext = '';
 
 // the question the audience sees now, with its answer from the first moment
 function draw(c) {
@@ -62,13 +73,35 @@ function draw(c) {
   $('m').replaceChildren(...out); $('m').scrollTop = 0;
 }
 
+// the question selected in control, not shown yet
+function drawNext(n) {
+  const out = [];
+  if (n) {
+    out.push(el('div', 'nh', 'البريفيو، لسا ما انعرض' + (n.tag ? ': ' + n.tag : '')));
+    if (n.k) { out.push(el('p', 'q', n.title)); for (const t of n.nm || []) out.push(el('p', '', t.filter(Boolean).join('، '))); }
+    else {
+      if (n.memo) out.push(el('p', '', 'بتطلعلهم صورة بالأول، وبعدها هالسؤال:'));
+      out.push(el('p', 'q', n.q));
+      if (n.l) { const ul = document.createElement('ul'); ul.append(...n.l.map((t) => el('li', '', t))); out.push(el('p', '', 'الإجابات المقبولة: ' + n.l.length)); if (n.nt) out.push(el('p', '', n.nt)); out.push(ul); }
+      else if (n.g === 'auction' && !n.a) out.push(el('p', '', 'سؤال مزاد، وما إله قائمة إجابات بالملف'));
+      else out.push(el('strong', '', n.a || 'ما إله جواب مكتوب'));
+    }
+  }
+  $('next').replaceChildren(...out); $('next').hidden = $('lab').hidden = !n; document.body.classList.toggle('two', !!n); $('next').scrollTop = 0;
+}
+
 const key = Cup.getKey(false);
 if (!key) $('m').append(el('p', 'none', 'هاي الصفحة بتفتح من رابط الـ MC اللي بصفحة الكنترول. اطلبه من مسؤول الكنترول.'));
 else {
   $('m').append(el('p', 'none', 'بانتظار الكنترول'));
   Cup.listen('mc', key, {
     onState() {},
-    onCard(c) { const k = JSON.stringify(c); if (c.v < v || k === drawn) return; v = c.v; drawn = k; draw(c); }, // the same card again must not move a list he is reading
+    onCard({ next = null, pn: at = 0, ...c }) {
+      if (c.v < v || (c.v === v && at < pn)) return;
+      const k = JSON.stringify(c), nk = JSON.stringify(next); v = c.v; pn = at;
+      if (nk !== drawnNext) { drawnNext = nk; drawNext(next); }
+      if (k !== drawn) { drawn = k; draw(c); }
+    }, // the same card again must not move a list he is reading
     onControl(on) { $('link').classList.toggle('up', on); $('link').textContent = on ? 'الكنترول متصل' : 'الكنترول مش متصل'; },
   });
   Cup.keepAwake(); addEventListener('click', () => Cup.keepAwake());
