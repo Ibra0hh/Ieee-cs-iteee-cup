@@ -212,7 +212,7 @@
 
 <div id="toast" role="status" hidden><span></span><button hidden>تراجع</button></div>
 
-<script src="link.js?v=8"></script>
+<script src="link.js?v=9"></script>
 <script src="cue.js?v=6"></script>
 <script src="pads.js?v=1"></script>
 <script>
@@ -610,7 +610,7 @@ $('eFile').onchange = async () => {
   try {
     const b = await createImageBitmap(f), k = Math.min(1, 1100 / b.width, 800 / b.height), c = el('canvas');
     c.width = b.width * k; c.height = b.height * k; c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
-    setPic(c.toDataURL('image/webp', .82));
+    let p, z = .82; do p = c.toDataURL('image/webp', z); while (p.length > 59000 && (z -= .08) > .3); setPic(p); // under 64 KB: the port 443 broker carries no more in one message
   } catch { $('eErr').textContent = 'ما قدرت أفتح هاي الصورة. جرّب JPG أو PNG.'; $('eErr').hidden = false; }
 };
 function setMode(m) {

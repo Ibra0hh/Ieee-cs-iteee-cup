@@ -99,7 +99,7 @@
 </main>
 <div class="note" id="note" hidden></div>
 
-<script src="link.js?v=8"></script>
+<script src="link.js?v=9"></script>
 <script src="cue.js?v=6"></script>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -297,13 +297,15 @@ if (PREVIEW) {
     me = Cue('cup_mute_screen'); let heard = null;
     side = Cup.listen('screen', key, { extra: () => ({ ready: me.ready, mute: me.muted, vids: [...files.keys()] }), onSet: (m) => { me.mute(m); quiet(); }, onCue: (type) => me.play(type), onState(s, fresh, skew) {
       const v = s.verdict; if (v && fresh && v.id !== heard) me.play(v.type); // sound first, drawing after
-      heard = v ? v.id : null; render(s, fresh, skew);
+      heard = v ? v.id : null; $('note').hidden = true; render(s, fresh, skew);
     }, onPic(id, p) {
       if (!/^data:image\//.test(p)) return;
       if (pics.size > 60) pics.delete(pics.keys().next().value);
       pics.set(id, p); new Image().src = p; // decode it now
       if (state && state.p === id) render(state, false);
     } });
+    // only on a device that never got anything: say why it is stuck on the first slide
+    setInterval(() => { if (state && state.v) return; $('note').hidden = side.up(); if (!side.up()) $('note').textContent = 'هالجهاز مش متصل. جرّب نت ثاني، زي نت الموبايل'; }, 12000);
     const sound = () => me.start(() => side.pong());
     sound(); addEventListener('pointerdown', sound); addEventListener('keydown', sound);
     let t;

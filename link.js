@@ -3,7 +3,7 @@
  * Every message goes out on all available paths at once and duplicates are dropped by id,
  * so the fastest path wins and one dead path does not stop the show:
  *   - same browser (control + screen on one laptop): BroadcastChannel, works with no network
- *   - online (GitHub Pages): two public MQTT brokers
+ *   - online (GitHub Pages): three public MQTT brokers; the third is on port 443, for networks that block the other ports
  *   - offline (server.js on the same Wi-Fi): the local relay
  *
  * This repo is public, so nothing in it can act as a password. The control page makes a random key;
@@ -13,7 +13,8 @@
 (() => {
   const qs = new URLSearchParams(location.search);
   const LAN = !qs.has('online') && !/github\.io$/.test(location.hostname) && location.protocol !== 'file:';
-  const BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
+  // [address, name]: shiftr's open broker wants its published name "public" as user and password
+  const BROKERS = [['wss://broker.hivemq.com:8884/mqtt'], ['wss://broker.emqx.io:8084/mqtt'], ['wss://public.cloud.shiftr.io/', 'public']];
   const FRESH_MS = 5000; // a verdict older than this is shown, but not flashed or played
   const enc = new TextEncoder(), dec = new TextDecoder();
   const rid = (n = 9) => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(n)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -80,7 +81,7 @@
   }
 
   // Minimal MQTT 3.1.1 client over WebSocket: connect, subscribe, publish QoS 0, ping.
-  function mqttPath(url, topics, box, onMsg, onChange) {
+  function mqttPath([url, name], topics, box, onMsg, onChange) {
     const base = 'iteeecup/' + box.room + '/';
     const str = (s) => { const b = enc.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
     const pkt = (head, body) => {
@@ -94,19 +95,21 @@
       up: false,
       async send(topic, m, retain) {
         if (!path.up) return;
-        const data = await box.seal(m), t = str(base + topic), body = new Uint8Array(t.length + data.length);
+        const data = await box.seal(m);
+        if (name && data.length > 65000) return; // it would close the connection
+        const t = str(base + topic), body = new Uint8Array(t.length + data.length);
         body.set(t); body.set(data, t.length);
         if (path.up && ws.readyState === 1) ws.send(pkt(retain ? 0x31 : 0x30, body));
       },
     };
-    let ws, tick, heard = 0, buf = new Uint8Array(0);
+    let ws, tick, stale, heard = 0, buf = new Uint8Array(0);
     function packet(head, body, conn) {
       heard = Date.now();
       const type = head >> 4;
       if (type === 2) {
         if (body[1] !== 0) return conn.close();
         conn.send(pkt(0x82, [0, 1, ...topics.flatMap((t) => [...str(base + t), 0])]));
-      } else if (type === 9) { path.up = true; onChange(); }
+      } else if (type === 9) { path.up = true; onChange(true); }
       else if (type === 3) {
         const tl = (body[0] << 8) | body[1];
         box.open(body.slice(2 + tl)).then((m) => m && onMsg(m, !!(head & 1)));
@@ -116,8 +119,9 @@
       const conn = ws = new WebSocket(url, 'mqtt');
       conn.binaryType = 'arraybuffer'; buf = new Uint8Array(0); heard = Date.now();
       let done = false;
-      const down = () => { if (done) return; done = true; clearInterval(tick); path.up = false; onChange(); setTimeout(open, 1000); };
-      conn.onopen = () => conn.send(pkt(0x10, [...str('MQTT'), 4, 2, 0, 90, ...str('cup' + rid(9))]));
+      const down = () => { if (done) return; done = true; clearInterval(tick); path.up = false; onChange(false); setTimeout(open, 1000); };
+      stale = (ms) => { if (Date.now() - heard > ms) { try { conn.close(); } catch {} down(); return true; } };
+      conn.onopen = () => conn.send(pkt(0x10, [...str('MQTT'), 4, name ? 194 : 2, 0, 90, ...str('cup' + rid(9)), ...(name ? [...str(name), ...str(name)] : [])]));
       conn.onmessage = (e) => {
         const add = new Uint8Array(e.data), all = new Uint8Array(buf.length + add.length);
         all.set(buf); all.set(add, buf.length); buf = all;
@@ -132,11 +136,14 @@
       conn.onclose = down;
       // a dropped Wi-Fi leaves the socket "open": if nothing comes back, drop it and reconnect
       tick = setInterval(() => {
-        if (Date.now() - heard > 15000) { try { conn.close(); } catch {} down(); return; }
+        if (stale(15000)) return;
         if (conn.readyState === 1 && path.up) conn.send(pkt(0xc0, []));
       }, 5000);
     }
     open();
+    // back from a locked phone or a lost network: do not wait for the timer
+    const wake = () => { if (document.visibilityState === 'visible') stale(7000); };
+    document.addEventListener('visibilitychange', wake); addEventListener('online', wake); addEventListener('pageshow', wake);
     return path;
   }
 
@@ -189,10 +196,10 @@
       const at = m.s.verdict && m.s.verdict.at;
       onState(m.s, !!at && offset !== null && Date.now() + offset - at < FRESH_MS, offset || 0);
       if (!retained) pong();
-    }, () => { if (net.up()) net.send('u', { t: 'hello', role, id }); });
+    }, (came) => { if (came !== false && net.up()) net.send('u', { t: 'hello', role, id }); });
     net.send('u', { t: 'hello', role, id });
     setInterval(() => { if (alive && Date.now() - last > 12000) onControl(alive = false); }, 2000);
-    return { pong, need: (pic) => net.send('u', { t: 'need', id: pic }), ask: asker(net), cue: (to, type) => net.send('d', { t: 'cue', to, type }), ping: () => net.send('d', { t: 'ping' }), judge: (type, qid, n) => net.send('u', { t: 'judge', type, qid, n }) };
+    return { pong, up: net.up, need: (pic) => net.send('u', { t: 'need', id: pic }), ask: asker(net), cue: (to, type) => net.send('d', { t: 'cue', to, type }), ping: () => net.send('d', { t: 'ping' }), judge: (type, qid, n) => net.send('u', { t: 'judge', type, qid, n }) };
   }
 
   // Control panel. publish(state) sends it; onPeer({role,id,v,...}) fires for every answer from a side.
@@ -208,7 +215,7 @@
       else if (m.t === 'pong') { onPeer(m); if (m.v < getState().v) resend(); }
       else if (m.t === 'need') onNeed(m.id);
       else if (m.t === 'state' && m.s.v > getState().v) onTakeover(m.s); // another control device is driving
-    }, () => { onNet(net.up()); if (net.up()) { ping(); sendList(); } });
+    }, (came) => { onNet(net.up()); if (came !== false && net.up()) { ping(); sendList(); } });
     ping(); setInterval(ping, 3000);
     return { ask: asker(net), publish: sendState, list: sendList, pic: (id, p) => net.send('p', { t: 'pic', id, p }, true), up: net.up };
   }
