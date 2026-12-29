@@ -84,6 +84,7 @@ let side = null, card = null, drawn = '', state = null, list = [], listKey = '';
 /* ---------- the question on the screen ---------- */
 function paintNow() {
   const c = card || {}, out = [];
+  if (c.vr) out.push(el('div', 'tag', 'على الشاشة: الرجوع للفار'));
   if (c.q) {
     if (c.tag) out.push(el('div', 'tag' + (c.sp ? ' spare' : ''), c.tag));
     out.push(el('div', 'q', c.q));
@@ -150,7 +151,7 @@ else {
   paintNow(); paintList();
   side = Cup.listen('judge', key, {
     onState: follow,
-    onCard(c) { const k = JSON.stringify(c); if ((card && c.v < card.v) || k === drawn) return; const same = card && c.qid === card.qid && c.q === card.q && c.a === card.a && JSON.stringify(c.l) === JSON.stringify(card.l) && c.title === card.title; card = c; drawn = k; if (!same) paintNow(); paintMarks(); },
+    onCard(c) { const k = JSON.stringify(c); if ((card && c.v < card.v) || k === drawn) return; const same = card && c.qid === card.qid && c.q === card.q && c.a === card.a && JSON.stringify(c.l) === JSON.stringify(card.l) && c.title === card.title && c.vr === card.vr; card = c; drawn = k; if (!same) paintNow(); paintMarks(); },
     onList(l) { const k = JSON.stringify(l); if (k === listKey) return; listKey = k; list = l; paintList(); },
     onPeer(p) { if (sent && sent.v && p.role === 'screen' && p.v >= sent.v) { say(WORD[sent.type] + ': وصلت للشاشة', 'good'); sent = null; } },
     onControl(on) { $('link').classList.toggle('up', on); $('link').textContent = on ? 'الكنترول متصل' : 'الكنترول مش متصل'; },

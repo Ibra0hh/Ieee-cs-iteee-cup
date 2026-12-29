@@ -4,7 +4,7 @@ Five pages for a live competition, linked in real time.
 
 | Page | Who | What |
 | --- | --- | --- |
-| `var.html` | Control | Edits the questions, picks the question, slide or video on the screen |
+| `var.html` | Control | Edits the questions, picks the question, slide or video on the screen. "الرجوع للفار" covers the screen with a VAR sign and uncovers it as it was |
 | `judge.html` | Judge | Correct / wrong (two presses), and every question with its answer. A button in control's header shows and hides correct / wrong there too |
 | `screen.html` | Audience | The question, then a green or red curtain with the right answer, and the sound |
 | `sound.html` | Sound operator | Standby, then a full-screen correct / wrong and the cue; turns the audience sound on and off, as control does |

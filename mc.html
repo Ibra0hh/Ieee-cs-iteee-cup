@@ -45,6 +45,7 @@ let v = -1, drawn = '';
 // the question the audience sees now, with its answer from the first moment
 function draw(c) {
   const out = [];
+  if (c.vr) out.push(el('div', 'tag', 'على الشاشة: الرجوع للفار'));
   if (c.verdict) out.push(el('div', 'v ' + c.verdict, c.verdict === 'correct' ? 'انحكمت صح' : 'انحكمت غلط'));
   if (c.k === 'vs') { out.push(el('p', 'none', c.title)); for (const n of c.nm || []) { const t = el('div', 'team'); t.append(el('b', '', n[0]), el('span', '', n[1])); out.push(t); } }
   else if (c.q) {

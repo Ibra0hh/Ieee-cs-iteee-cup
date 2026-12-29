@@ -82,7 +82,7 @@ function paint() {
   const c = $('cue'), v = state && state.verdict;
   if (v) { c.className = v.type; c.innerHTML = ICON[v.type] + '<strong></strong>'; c.lastChild.textContent = v.type === 'correct' ? 'صح' : 'غلط'; return; }
   c.className = state && state.q ? 'ready' : 'wait'; c.innerHTML = '<p></p>';
-  c.firstChild.textContent = state && state.q ? 'استعد' : state && state.vid ? 'فيديو على الشاشة، وصوته طالع منها' : 'ما في سؤال على الشاشة';
+  c.firstChild.textContent = state && state.vr ? 'الرجوع للفار على الشاشة' : state && state.q ? 'استعد' : state && state.vid ? 'فيديو على الشاشة، وصوته طالع منها' : 'ما في سؤال على الشاشة';
   if (state && state.q) { const p = document.createElement('small'); p.textContent = state.tag || 'السؤال ' + state.n; c.prepend(p); }
 }
 function cue(type) { const c = $('cue'); c.classList.remove('hit'); void c.offsetWidth; c.classList.add('hit'); me.play(type); if (side) side.cue('screen', type); navigator.vibrate?.(120); }

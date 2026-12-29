@@ -163,6 +163,7 @@
     <div id="lanUrl" hidden>شاشة الجمهور على اللابتوب الثاني، افتح Chrome واكتب: <b dir="ltr"></b></div>
     <div class="row" id="vctl" hidden><button class="btn" id="vPlay"><span></span> <kbd>Space</kbd></button><button class="btn" id="vAgain">من الأول</button><span id="vTime" dir="ltr"></span></div>
     <div class="row" id="team" hidden></div>
+    <div class="row"><button class="btn" id="varBtn" aria-pressed="false"><span>الرجوع للفار</span> <kbd>V</kbd></button></div>
     <div class="row"><button class="btn" id="reveal">اكشف الجواب بس <kbd>3</kbd></button><button class="btn" id="idle">شاشة الكأس <kbd>0</kbd></button></div>
   </section>
 
@@ -248,7 +249,7 @@ const clean = (x) => {
 };
 let list = (readJson('cup_q', null) || readJson('vs_q', []).map(clean)).filter((x) => x.k !== 't' || /^\{/.test(Cup.store.get('cup_got'))); // title slides kept from an older version come back from the file, in order. vs_q: questions typed in the first version
 let sel = Cup.store.get('cup_sel'); if (!list.some((x) => x.id === sel)) sel = list[0] && list[0].id;
-const BLANK = { k: null, bg: null, nm: null, qid: null, n: 0, tag: null, sp: 0, g: null, lt: null, q: '', ar: true, c: null, sz: null, p: null, rq: null, ra: null, ay: null, memo: null, vid: null, ans: null, pick: null, verdict: null };
+const BLANK = { k: null, bg: null, nm: null, qid: null, n: 0, tag: null, sp: 0, g: null, lt: null, q: '', ar: true, c: null, sz: null, p: null, rq: null, ra: null, ay: null, memo: null, vid: null, ans: null, pick: null, verdict: null, vr: null };
 let live = { v: 0, ...BLANK, ...readJson('cup_live', {}) };
 let liveQ = readJson('cup_liveq', null); // full copy of the question on screen, answer included; never sent
 
@@ -344,13 +345,13 @@ function sendList() { const h = picId(JSON.stringify(judgeList())); if (h !== li
 // what the MC and the judge get: the question on the screen with its answer. It has its own topic, so the audience screen never receives it
 function mcCard() {
   const q = liveQ && liveQ.id === live.qid ? liveQ : null;
-  return { v: live.v, k: live.k, nm: live.nm, title: q && live.k ? q.q : '', tag: live.tag, sp: live.sp, q: live.q ? (q ? q.q : live.q) : '', a: live.q && q ? q.a : '', g: live.g, l: live.q && q && q.l || null, nt: live.q && q && q.nt || '', memo: !!live.memo, verdict: live.verdict ? live.verdict.type : null, qid: live.qid, c: live.q && q && q.c || null, mk: Object.fromEntries(list.filter((x) => x.mark).map((x) => [x.id, x.mark])) };
+  return { v: live.v, vr: live.vr, k: live.k, nm: live.nm, title: q && live.k ? q.q : '', tag: live.tag, sp: live.sp, q: live.q ? (q ? q.q : live.q) : '', a: live.q && q ? q.a : '', g: live.g, l: live.q && q && q.l || null, nt: live.q && q && q.nt || '', memo: !!live.memo, verdict: live.verdict ? live.verdict.type : null, qid: live.qid, c: live.q && q && q.c || null, mk: Object.fromEntries(list.filter((x) => x.mark).map((x) => [x.id, x.mark])) };
 }
 const keepLive = () => { Cup.store.set('cup_live', JSON.stringify(live)); Cup.store.set('cup_liveq', JSON.stringify(liveQ)); };
 let fresh = false;
 function push(patch) {
   pads.cancel();
-  live = { ...live, ...patch, v: Math.max(Date.now(), live.v + 1) };
+  live = { ...live, vr: null, ...patch, v: Math.max(Date.now(), live.v + 1) };
   net.publish();
   fresh = !!patch.verdict; preview(); fresh = false;
   keepLive(); paint(); armMemo();
@@ -369,11 +370,11 @@ function armMemo() {
   clearTimeout(memoT);
   if (!live.memo) return;
   const left = live.memo.end - Date.now();
-  if (left <= 0) return endMemo();
+  if (left <= 0) return endMemo(live.vr);
   $('say').className = ''; $('say').textContent = 'الصورة بتختفي بعد ' + Math.ceil(left / 1000);
   memoT = setTimeout(armMemo, Math.min(left, left % 1000 + 15));
 }
-function endMemo() { if (live.memo && liveQ) { push(slide(liveQ)); say('الصورة اختفت والسؤال على الشاشة'); } }
+function endMemo(vr = null) { if (live.memo && liveQ) { push({ ...slide(liveQ), vr }); say('الصورة اختفت والسؤال على الشاشة'); } }
 const online = (role) => [...peers.values()].filter((p) => p.role === role && Date.now() - p.seen < 10000);
 
 function show(id = sel) {
@@ -419,6 +420,13 @@ function verdict(type, id = Cup.rid(6)) {
   waiting = { v: live.v, name: WORD[type], late: false };
   clearTimeout(waitT); waitT = setTimeout(() => { if (waiting) { waiting.late = true; report(); } }, 2500);
   report();
+}
+// back to the VAR: a sign over what is on the screen. A second press takes it off and everything is as it was;
+// a verdict, another question or the cup take it off too (see push)
+function varSign() {
+  if (live.vr) { push({ vr: null }); return say('رجع اللي كان على الشاشة'); }
+  push({ vr: 1, ...(live.vid && live.vid.on && !clipOver() ? { vid: clip(live.vid, clipAt(), false) } : {}) });
+  say('الفار على الشاشة. احكم صح أو غلط، أو اكبس "ارجع من الفار" ليرجع اللي كان');
 }
 function idle() { liveQ = null; push(BLANK); say('شعار الكأس على الشاشة'); }
 
@@ -561,7 +569,8 @@ function paint() {
   }
   if (q && q.p) { const im = el('img', 'dup'); im.src = q.p; im.alt = 'صورة السؤال'; card.append(im); }
   previewSel();
-  $('liveHead').textContent = 'على الشاشة هلأ: ' + (live.q ? (live.g === 'auction' ? 'المزاد، ' : '') + (live.tag || 'السؤال ' + live.n) : live.k ? (liveQ ? liveQ.q : 'سلايد') : live.verdict ? (live.verdict.type === 'correct' ? 'صح' : 'غلط') : 'شعار الكأس');
+  $('varBtn').classList.toggle('go', !!live.vr); $('varBtn').setAttribute('aria-pressed', !!live.vr); $('varBtn').firstChild.textContent = live.vr ? 'ارجع من الفار' : 'الرجوع للفار';
+  $('liveHead').textContent = 'على الشاشة هلأ: ' + (live.vr ? 'الرجوع للفار' : live.q ? (live.g === 'auction' ? 'المزاد، ' : '') + (live.tag || 'السؤال ' + live.n) : live.k ? (liveQ ? liveQ.q : 'سلايد') : live.verdict ? (live.verdict.type === 'correct' ? 'صح' : 'غلط') : 'شعار الكأس');
   paintClip();
   $('reveal').disabled = !answer() || !!live.ans;
   const team = $('team');
@@ -638,7 +647,7 @@ $('eSave').onclick = () => {
   sel = q.id; saveList(); $('dEdit').close();
   if (live.q && live.qid === q.id) { // fixing a typo while it is on the screen updates the screen
     liveQ = { ...list[i] }; sendPic(liveQ);
-    push({ ...slide(liveQ), ans: live.ans ? answer() : null, pick: q.c && live.pick !== null && live.pick < q.c.length ? live.pick : null, verdict: live.verdict });
+    push({ ...slide(liveQ), ans: live.ans ? answer() : null, pick: q.c && live.pick !== null && live.pick < q.c.length ? live.pick : null, verdict: live.verdict, vr: live.vr });
   } else paint();
 };
 $('eMove').onclick = (e) => {
@@ -672,7 +681,7 @@ $('rekey').onclick = () => {
 };
 
 /* ---------- buttons and keys ---------- */
-$('show').onclick = () => show(); $('vPlay').onclick = clipToggle; $('vAgain').onclick = () => live.vid && push({ vid: clip(live.vid, 0, true) }); $('reveal').onclick = reveal; $('idle').onclick = idle;
+$('show').onclick = () => show(); $('vPlay').onclick = clipToggle; $('vAgain').onclick = () => live.vid && push({ vid: clip(live.vid, 0, true) }); $('reveal').onclick = reveal; $('idle').onclick = idle; $('varBtn').onclick = varSign;
 $('prev').onclick = () => move(-1); $('next').onclick = () => move(1);
 $('add').onclick = () => edit(); $('edit').onclick = () => cur() && edit(cur());
 $('find').oninput = paintList;
@@ -685,7 +694,7 @@ addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target === $('find')) { const b = $('list').querySelector('li:not(.sec) button'); if (b) { b.click(); $('find').blur(); } }
     if (!(e.repeat && /^Arrow/.test(e.key)) || e.target.matches('input, textarea')) return;
   }
-  const act = { ArrowDown: () => move(1), ArrowUp: () => move(-1), Digit3: reveal, Numpad3: reveal, Digit0: idle, Numpad0: idle }[e.code]
+  const act = { ArrowDown: () => move(1), ArrowUp: () => move(-1), Digit3: reveal, Numpad3: reveal, Digit0: idle, Numpad0: idle, KeyV: varSign }[e.code]
     || (e.code === 'Space' && live.vid && !e.target.closest('button, a') ? clipToggle : null)
     || (e.key === 'Enter' && !e.target.closest('button, a') ? () => show() : null);
   if (act) { e.preventDefault(); act(); }
