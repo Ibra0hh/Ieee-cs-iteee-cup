@@ -15,6 +15,7 @@
   #bg img { position: absolute; inset: 0; width: 1920px; height: 1080px; visibility: hidden; }
   #bg img.on { visibility: visible; }
 
+  #reel { position: absolute; left: 242px; top: 255px; width: 568px; height: 568px; clip-path: circle(282px); } /* the film reel turns on the cup slide, as in the deck: its two-second loop, over the still one */
   #vid { position: absolute; inset: 0; width: 1920px; height: 1080px; object-fit: contain; background: #000; }
 
   /* verdict: the curtain itself turns green or red (ok-*.webp, no-*.webp); this is only the flash on top */
@@ -70,6 +71,7 @@
 <body>
 <main id="stage">
   <div id="bg"></div>
+  <img id="reel" src="img/reel.webp" alt="" hidden>
   <video id="vid" playsinline preload="auto" hidden></video>
   <div id="tint"></div>
   <div id="q-layer" hidden>
@@ -112,7 +114,7 @@ function plate(name) {
 function setPlate(name) {
   const im = plate(name);
   // keep the old slide up until the new one is ready, so there is never a black flash
-  const swap = () => { if (setPlate.want === name) for (const x of $('bg').children) x.classList.toggle('on', x === im); };
+  const swap = () => { if (setPlate.want !== name) return; for (const x of $('bg').children) x.classList.toggle('on', x === im); $('reel').hidden = name !== 't-cup'; };
   setPlate.want = name;
   if (im.complete) swap(); else im.addEventListener('load', swap, { once: true });
 }

@@ -26,6 +26,7 @@
   #bar > b { font-weight: 800; font-size: 18px; }
   .peer { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; color: var(--no-soft); }
   .peer::before { content: ""; width: 11px; height: 11px; border-radius: 50%; background: currentColor; flex: none; }
+  #aJudge[data-st=off] { border-color: var(--line); color: var(--cream); }
   .peer.up { color: var(--ok-soft); } .peer.half { color: var(--amber); }
   #bar .end { margin-inline-start: auto; display: flex; gap: 8px; }
   #openList { display: none; }
@@ -79,10 +80,9 @@
   #team .btn[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--amber); }
 
   #strip { grid-area: strip; }
-  #strip.on { margin: 6px -16px -10px; padding: 12px 16px 10px; border-top: 3px solid var(--amber); background: #0d0000; } /* plan B: correct / wrong here, apart from the slides */
+  #strip.on { margin: 6px -16px -10px; padding: 12px 16px 10px; border-top: 3px solid var(--amber); background: #0d0000; } /* correct / wrong here, apart from the slides */
   #pads { gap: 32px; height: clamp(80px, 15vh, 140px); margin-bottom: 8px; }
-  #sayRow { display: flex; align-items: center; gap: 12px; min-height: 42px; }
-  #say { flex: 1; font-weight: 700; color: var(--dim); } #say.ask { color: var(--amber); }
+  #say { min-height: 1.7em; text-align: center; font-weight: 700; color: var(--dim); } #say.ask { color: var(--amber); }
   #lanUrl { padding: 8px 14px; border-radius: 9px; background: var(--cream); color: #3d0404; font-weight: 700; } #lanUrl b { font-size: 20px; user-select: all; }
   #say.good { color: var(--ok-soft); } #say.bad { color: var(--no-soft); }
 
@@ -133,7 +133,7 @@
   <span class="peer" id="pSound">الصوت مش متصل</span>
   <span class="peer" id="pMc">الـ MC مش متصل</span>
   <span class="peer" id="pJudge">الحكم مش متصل</span>
-  <button class="spk" id="aScreen"></button><button class="spk" id="aSound"></button>
+  <button class="spk" id="aScreen"></button><button class="spk" id="aSound"></button><button class="spk" id="aJudge"></button>
   <div class="end">
     <button class="btn" id="openList">الأسئلة</button>
     <button class="btn" id="openLinks">الروابط</button>
@@ -158,7 +158,7 @@
     <div class="row"><button class="btn" id="reveal">اكشف الجواب بس <kbd>3</kbd></button><button class="btn" id="idle">شاشة الكأس <kbd>0</kbd></button></div>
   </section>
 
-  <section id="strip"><div id="pads" class="pads" hidden></div><div id="sayRow"><div id="say" role="status"></div><button class="btn" id="padsToggle" hidden></button></div></section>
+  <section id="strip"><div id="pads" class="pads" hidden></div><div id="say" role="status"></div></section>
 </main>
 
 <aside id="side" aria-label="الأسئلة">
@@ -319,13 +319,15 @@ const net = Cup.control(Cup.getKey(true), {
   onPeer(p) { peers.set(p.id, { role: p.role, v: p.v, ready: p.ready, mute: p.mute, vids: p.vids, seen: Date.now() }); paintPeers(); paintLoaded(); report(); },
   onTakeover(s) { clearTimeout(memoT); live = s; liveQ = list.find((x) => x.id === s.qid) || null; keepLive(); paint(); },
 });
-// plan B (no internet, the local server): the two buttons can be here too
+// correct / wrong can be here too: the header button shows and hides them, like the mute buttons.
+// Hidden at first online (the judge has them), shown at first in plan B
 const pads = Pads($('pads'), { say, confirm: (type) => verdict(type) });
 function paintPads() {
-  const on = Cup.LAN && Cup.store.get('cup_pads') !== '0';
-  $('pads').hidden = !on; $('strip').classList.toggle('on', on); $('padsToggle').hidden = !Cup.LAN; $('padsToggle').textContent = on ? 'خبّي صح وغلط' : 'أظهر صح وغلط هون';
+  const v = Cup.store.get('cup_pads'), on = v ? v === '1' : !!Cup.LAN, b = $('aJudge');
+  $('pads').hidden = !on; $('strip').classList.toggle('on', on); b.dataset.st = on ? 'on' : 'off'; b.setAttribute('aria-pressed', on);
+  b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 12.5l3 3L22 8M2 8.5l7 7M9 8.5l-7 7"/></svg><span><small>صح وغلط</small><b>' + (on ? 'ظاهرين' : 'مخفيين') + '</b></span>';
 }
-$('padsToggle').onclick = () => { pads.cancel('التغى، ما انحكم إشي'); Cup.store.set('cup_pads', $('pads').hidden ? '1' : '0'); paintPads(); };
+$('aJudge').onclick = () => { pads.cancel('التغى، ما انحكم إشي'); Cup.store.set('cup_pads', $('pads').hidden ? '1' : '0'); paintPads(); };
 const judged = new Set(), WORD = { correct: 'صح', wrong: 'غلط' };
 // the whole list for the judge's page: text and answers, no pictures. Sent again only when its text changed
 function judgeList() { return list.map(({ id, k, sec, tag, q, a, c, l, nt, sp, g }) => ({ id, k, sec, tag, q, a, c, l, nt, sp, g })); }
