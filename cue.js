@@ -1,6 +1,6 @@
 /* The correct / wrong sound. Used by the audience screen and by the sound page; control only draws the buttons. */
 self.Cue = (name) => { // name: where this device remembers its on / off
-  const custom = {}; // sounds/correct.mp3 and sounds/wrong.mp3, if they were added to the site
+  const custom = {}; // sounds/correct.wav and sounds/wrong.wav; the tones below play only if a file did not load
   let ctx, out, allowed = false, muted = Cup.store.get(name) === '1';
   function tone(freq, start, dur, type, peak) {
     const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + start;
@@ -21,8 +21,9 @@ self.Cue = (name) => { // name: where this device remembers its on / off
         out = ctx.createGain(); out.gain.value = muted ? 0 : 1; out.connect(ctx.destination);
         const check = () => { if (!allowed && ctx.state === 'running') { allowed = true; onReady(); } };
         ctx.onstatechange = check; check();
-        for (const t of ['correct', 'wrong'])
-          fetch('sounds/' + t + '.mp3').then((r) => r.ok ? r.arrayBuffer() : null).then((b) => b && ctx.decodeAudioData(b)).then((b) => { if (b) custom[t] = b; }).catch(() => {});
+        const load = (t, tries) => fetch('sounds/' + t + '.wav').then((r) => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then((b) => ctx.decodeAudioData(b)).then((b) => { custom[t] = b; })
+          .catch(() => { if (tries) setTimeout(load, 3000, t, tries - 1); });
+        load('correct', 20); load('wrong', 20);
       }
       ctx.resume();
     },

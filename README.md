@@ -24,4 +24,4 @@ Correct / wrong are on the control page from the start in this mode. `Plan-B-ste
 
 **Look.** `img/` holds the slide backgrounds from the cup's deck (`bg-*` question, `ok-*` correct, `no-*` wrong, `vs-*` teams, `t-*` titles). Text is live, so every question can be edited. The deck's font, Codec Pro, is a paid face and is not here: it is used if the computer has it, otherwise Alexandria (`fonts/`, SIL Open Font License 1.1, https://fonts.google.com/specimen/Alexandria).
 
-**Custom cues:** add `sounds/correct.mp3` and `sounds/wrong.mp3`.
+**Cues:** `sounds/correct.wav` and `sounds/wrong.wav`. Replace the files to change them.

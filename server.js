@@ -10,10 +10,10 @@ const PORT = process.env.PORT || 5050;
 const ROOT = __dirname;
 const PAGES = { '/': 'index.html', '/var': 'var.html', '/sound': 'sound.html', '/screen': 'screen.html', '/mc': 'mc.html', '/judge': 'judge.html' };
 const FILES = ['index.html', 'var.html', 'sound.html', 'screen.html', 'mc.html', 'judge.html', 'link.js', 'cue.js', 'pads.js', 'cup.css', 'logo.svg', 'questions.json'];
-const ASSET = /^\/(img\/[a-z0-9-]+\.webp|fonts\/alexandria-(arabic|latin)\.woff2|sounds\/(correct|wrong)\.mp3|video\/[a-z0-9-]+\.mp4)$/;
+const ASSET = /^\/(img\/[a-z0-9-]+\.webp|fonts\/alexandria-(arabic|latin)\.woff2|sounds\/(correct|wrong)\.wav|video\/[a-z0-9-]+\.mp4)$/;
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2', '.wav': 'audio/wav', '.mp4': 'video/mp4', '.json': 'application/json; charset=utf-8',
 };
 
 // room = the secret key from the links; without it there is nothing to listen to or send into
