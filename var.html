@@ -296,15 +296,33 @@ async function loadCup() {
   try { const r = await fetch('questions.json', { cache: 'no-cache' }); if (!r.ok) throw 0; cup = (await r.json()).map(clean); }
   catch { if (!was || !list.length) toast('ما قدرت أحمّل الأسئلة. تأكد من النت، بجرّب لحالي كمان شوي'); p.textContent = empty; setTimeout(loadCup, was && list.length ? 30000 : 5000); return; }
   p.textContent = empty;
-  // got: what the file gave this computer before. New questions are added, changed ones are updated unless edited here, deleted ones stay deleted
+  // got: what the file gave this computer before. New questions are added, changed ones are updated unless edited here, deleted ones stay deleted,
+  // and what left the file leaves the list too unless it was edited here
   const sum = ({ mark, ...q }) => picId(JSON.stringify(clean(q)));
   let got = !was || !list.length ? {} : was === '1' ? Object.fromEntries(cup.filter((x) => /^(b\d|vs-buzzer)/.test(x.id)).map((x) => [x.id, sum(x)])) : readJson('cup_got', {});
-  const next = list.slice(); let spot = 0, added = 0, changed = 0;
+  const next = list.slice(), place = new Map(cup.map((x, i) => [x.id, i])); let spot = 0, added = 0, changed = 0, moved = false;
   for (const x of cup) {
     const i = next.findIndex((y) => y.id === x.id), s = sum(x);
-    if (i >= 0) { if (got[x.id] && got[x.id] !== s && sum(next[i]) === got[x.id]) { next[i] = { ...x, ...(next[i].mark ? { mark: next[i].mark } : {}) }; changed++; } spot = i + 1; }
+    if (i >= 0) {
+      if (got[x.id] && got[x.id] !== s) {
+        const o = next[i], shift = o.tag !== x.tag || o.sec !== x.sec;
+        if (sum(o) === got[x.id]) { next[i] = { ...x, ...(o.mark ? { mark: o.mark } : {}) }; changed++; }
+        else if (shift) { next[i] = { ...o, tag: x.tag, sec: x.sec, sp: x.sp }; changed++; } // edited here: only its place and number follow the file
+        moved = moved || shift;
+      }
+      spot = i + 1;
+    }
     else if (!got[x.id]) { next.splice(spot++, 0, x); added++; }
     got[x.id] = s;
+  }
+  if (cup.length) for (let i = next.length - 1; i >= 0; i--) {
+    const o = next[i]; if (!got[o.id] || place.has(o.id)) continue;
+    if (sum(o) === got[o.id]) next.splice(i, 1);
+    delete got[o.id];
+  }
+  if (moved) { // the file's order; a question typed here stays after the one before it
+    let p = -1; const key = new Map(next.map((o) => [o.id, p = place.has(o.id) ? place.get(o.id) : p]));
+    next.sort((a, b) => key.get(a.id) - key.get(b.id));
   }
   Cup.store.set('cup_got', JSON.stringify(got));
   if (!added && !changed && next.length === list.length) return;
